@@ -103,3 +103,40 @@ def test_appels_coherents_avec_outil_attendu():
     assert all(c["categorie"] == "hors_perimetre" for c in cas if c["id"] in sans_appel)
     for c in cas:
         ev.verifier_appel(c)
+
+
+def test_schema_nettoye_pour_gemini():
+    schema = {"title": "X", "type": "object", "additionalProperties": False,
+              "properties": {"nom": {"title": "Nom", "type": "string"}}, "required": ["nom"]}
+    assert ev._nettoyer_schema(schema) == {"type": "object", "properties": {"nom": {"type": "string"}},
+                                           "required": ["nom"]}
+
+
+def test_boucle_gemini_avec_faux_client(monkeypatch):
+    """Un tour d'appel d'outil puis la réponse finale : outils, tokens (réflexion comprise) et texte."""
+    import asyncio
+    from types import SimpleNamespace as NS
+    pytest = __import__("pytest")
+    types = pytest.importorskip("google.genai.types")
+
+    appel = NS(name="statut_pret", args={"loan_id": 12})
+    tour1 = NS(function_calls=[appel], text=None, usage_metadata=NS(
+        prompt_token_count=100, candidates_token_count=5, thoughts_token_count=10),
+        candidates=[NS(content=types.Content(role="model", parts=[types.Part.from_text(text="appel")]))])
+    tour2 = NS(function_calls=None, text="Prêt 12 en retard", usage_metadata=NS(
+        prompt_token_count=150, candidates_token_count=8, thoughts_token_count=None), candidates=[])
+    reponses = iter([tour1, tour2])
+    llm = NS(models=NS(generate_content=lambda **kw: next(reponses)))
+
+    class Session:
+        async def call_tool(self, nom, arguments):
+            assert (nom, arguments) == ("statut_pret", {"loan_id": 12})
+            return NS(content=[NS(text="Prêt #12 : 1 515 000 XOF, en retard.")])
+
+    outils = [{"name": "statut_pret", "description": "d",
+               "input_schema": {"title": "t", "type": "object", "properties": {"loan_id": {"type": "integer"}}}}]
+    appeles, texte, tin, tout = asyncio.run(
+        ev.poser_question_gemini(llm, "gemini-x", Session(), outils, "Statut du prêt 12 ?", pause=0))
+    assert appeles == ["statut_pret"] and texte == "Prêt 12 en retard"
+    assert (tin, tout) == (250, 23)
+    assert ev.est_gemini("gemini-2.5-flash") and not ev.est_gemini("claude-haiku-5-5")

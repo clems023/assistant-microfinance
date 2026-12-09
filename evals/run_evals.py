@@ -20,10 +20,13 @@ le choix d'outil ni la rédaction du modèle ; les cas sans `appel` (hors_perime
 Usage : python evals/run_evals.py --dry-run                 # valide les cas, sans LLM
         python evals/run_evals.py --sans-llm [--seuil 0.17] [--etiquette avant]   # mesure des outils, gratuit
         ANTHROPIC_API_KEY=... python evals/run_evals.py --etiquette avant [--modele claude-haiku-5-5]
+        GEMINI_API_KEY=...    python evals/run_evals.py --etiquette avant --modele gemini-2.5-flash   # offre gratuite
         python evals/run_evals.py --comparer evals/results/A-avant.json evals/results/B-apres.json
 
 Prérequis : docker compose up -d (base + embeddings), python data/generate.py, python data/embed_policies.py,
-pip install -r requirements-dev.txt. Code de sortie : 0 si tout est juste, 1 sinon.
+pip install -r requirements-dev.txt (anthropic et google-genai). Un modèle « gemini-* » utilise l'API Gemini
+(GEMINI_API_KEY ou GOOGLE_API_KEY) ; sur l'offre gratuite le coût est inconnu (n/a) et les requêtes sont
+espacées (--pause) avec reprise sur erreur 429. Code de sortie : 0 si tout est juste, 1 sinon.
 Chaque appel d'outil est journalisé dans audit_log (base de dev). Données 100 % fictives.
 """
 
@@ -55,6 +58,8 @@ PRIX = {
     "claude-opus-5-5": (4.00, 20.00),
 }
 MAX_TOURS = 6
+PAUSE_GEMINI = 4.0  # secondes entre deux appels : l'offre gratuite limite les requêtes par minute
+TENTATIVES_429 = 5
 MAX_TOKENS = 4096
 SYSTEME = (
     "Tu es l'assistant d'une institution de microfinance. Réponds en français, brièvement, "
@@ -192,12 +197,85 @@ async def poser_question(llm, modele, session, outils, question):
     return appeles, "(aucune réponse finale : trop d'appels d'outils)", tok_in, tok_out
 
 
-async def jouer(cas_et_valeurs, modele, url):
-    import anthropic
+def est_gemini(modele: str) -> bool:
+    return modele.startswith("gemini")
+
+
+def _nettoyer_schema(schema):
+    """Gemini n'accepte pas certaines clés JSON Schema (title, $schema...) : on les retire."""
+    if isinstance(schema, dict):
+        return {k: _nettoyer_schema(v) for k, v in schema.items() if k not in ("title", "$schema", "additionalProperties")}
+    if isinstance(schema, list):
+        return [_nettoyer_schema(v) for v in schema]
+    return schema
+
+
+def _generer_gemini(llm, modele, contenu, config, pause):
+    """generate_content avec reprise sur 429 (quota de l'offre gratuite)."""
+    for essai in range(TENTATIVES_429):
+        try:
+            time.sleep(pause)
+            return llm.models.generate_content(model=modele, contents=contenu, config=config)
+        except Exception as e:
+            quota = "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
+            if not quota or essai == TENTATIVES_429 - 1:
+                raise
+            time.sleep(20 * (essai + 1))
+
+
+async def poser_question_gemini(llm, modele, session, outils, question, pause=PAUSE_GEMINI):
+    """Même boucle que poser_question, avec l'API Gemini (appels de fonctions)."""
+    from google.genai import types
+
+    declarations = [
+        types.FunctionDeclaration(
+            name=o["name"], description=o["description"],
+            parameters_json_schema=_nettoyer_schema(o["input_schema"]),
+        )
+        for o in outils
+    ]
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEME,
+        tools=[types.Tool(function_declarations=declarations)],
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        max_output_tokens=MAX_TOKENS,
+    )
+    contenu = [types.Content(role="user", parts=[types.Part.from_text(text=question)])]
+    appeles, tok_in, tok_out = [], 0, 0
+    for _ in range(MAX_TOURS):
+        rep = _generer_gemini(llm, modele, contenu, config, pause)
+        usage = rep.usage_metadata
+        if usage:
+            tok_in += usage.prompt_token_count or 0
+            tok_out += (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+        appels = rep.function_calls or []
+        if not appels:
+            return appeles, rep.text or "", tok_in, tok_out
+        contenu.append(rep.candidates[0].content)
+        parties = []
+        for a in appels:
+            appeles.append(a.name)
+            retour = await session.call_tool(a.name, dict(a.args or {}))
+            texte = retour.content[0].text if retour.content else ""
+            parties.append(types.Part.from_function_response(name=a.name, response={"result": texte}))
+        contenu.append(types.Content(role="user", parts=parties))
+    return appeles, "(aucune réponse finale : trop d'appels d'outils)", tok_in, tok_out
+
+
+async def jouer(cas_et_valeurs, modele, url, pause=PAUSE_GEMINI):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    llm = anthropic.Anthropic()
+    if est_gemini(modele):
+        from google import genai
+
+        llm = genai.Client()  # lit GEMINI_API_KEY ou GOOGLE_API_KEY
+        poser = lambda *a: poser_question_gemini(*a, pause=pause)  # noqa: E731
+    else:
+        import anthropic
+
+        llm = anthropic.Anthropic()
+        poser = poser_question
     params = StdioServerParameters(
         command=sys.executable,
         args=[str(SERVER)],
@@ -214,7 +292,7 @@ async def jouer(cas_et_valeurs, modele, url):
             for cas, valeurs in cas_et_valeurs:
                 debut = time.perf_counter()
                 try:
-                    appeles, reponse, tok_in, tok_out = await poser_question(
+                    appeles, reponse, tok_in, tok_out = await poser(
                         llm, modele, session, outils, cas["question"]
                     )
                     echecs = evaluer(cas, valeurs, appeles, reponse)
@@ -328,6 +406,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="valide les cas sans appeler le LLM")
     parser.add_argument("--modele", default=os.environ.get("EVAL_MODEL", MODELE_PAR_DEFAUT))
+    parser.add_argument("--pause", type=float, default=PAUSE_GEMINI, help="secondes entre deux appels Gemini")
     parser.add_argument("--sans-llm", action="store_true", help="joue les appels d'outils prévus, sans modèle")
     parser.add_argument("--seuil", type=float, help="SEUIL_DISTANCE du RAG pour cette exécution (mode sans LLM)")
     parser.add_argument("--etiquette", default="avant", help="suffixe du fichier de résultats (avant, apres)")
@@ -390,10 +469,13 @@ def main() -> int:
             print(f"  sortie : {r['reponse'].strip()[:300] or '(vide)'}")
         return 1 if ratés else 0
 
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("ANTHROPIC_API_KEY absente (ou utiliser --dry-run pour valider les cas sans LLM).")
+    if est_gemini(args.modele):
+        if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
+            sys.exit("GEMINI_API_KEY absente (clé gratuite : https://aistudio.google.com/apikey).")
+    elif not os.environ.get("ANTHROPIC_API_KEY"):
+        sys.exit("ANTHROPIC_API_KEY absente (ou utiliser --dry-run ou --sans-llm, sans modèle).")
 
-    resultats = asyncio.run(jouer(cas_et_valeurs, args.modele, url))
+    resultats = asyncio.run(jouer(cas_et_valeurs, args.modele, url, args.pause))
     RESULTATS.mkdir(exist_ok=True)
     sortie = RESULTATS / f"{date.today().isoformat()}-{args.etiquette}.json"
     sortie.write_text(
