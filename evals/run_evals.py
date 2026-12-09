@@ -12,7 +12,13 @@ dev, MCP_USER_ID=3 = responsable). On compare ensuite :
 Mesure par cas : outils, réponse, justesse, tokens d'entrée/sortie, coût estimé, temps. Résultats
 enregistrés dans evals/results/<date>-<etiquette>.json et tableau par catégorie.
 
+Mode sans LLM (--sans-llm) : on joue directement l'appel d'outil prévu par chaque cas (champ `appel`) et
+on vérifie que la réponse de l'OUTIL contient les valeurs attendues (hors `calcule_par_modele`, et
+`mots_cles_outil` ou `mots_cles` seulement pour la catégorie sans_reponse). Il mesure les outils et la recherche du RAG, pas
+le choix d'outil ni la rédaction du modèle ; les cas sans `appel` (hors_perimetre) sont ignorés.
+
 Usage : python evals/run_evals.py --dry-run                 # valide les cas, sans LLM
+        python evals/run_evals.py --sans-llm [--seuil 0.17] [--etiquette avant]   # mesure des outils, gratuit
         ANTHROPIC_API_KEY=... python evals/run_evals.py --etiquette avant [--modele claude-haiku-5-5]
         python evals/run_evals.py --comparer evals/results/A-avant.json evals/results/B-apres.json
 
@@ -25,6 +31,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 import time
 import unicodedata
@@ -64,6 +71,16 @@ def normaliser(texte) -> str:
     return "".join(sans_accents.lower().split())
 
 
+def contient(texte, valeur) -> bool:
+    """Valeur présente dans le texte. Nombre entier : nombre entier entier (13 n'est pas dans #133 ni
+    2026) ; les séparateurs de milliers (espaces) sont ignorés. Autre valeur : sous-chaîne normalisée."""
+    if isinstance(valeur, int) or str(valeur).isdigit():
+        brut = "".join(c for c in unicodedata.normalize("NFD", str(texte)) if unicodedata.category(c) != "Mn")
+        brut = re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", brut)
+        return re.search(rf"(?<!\d){int(valeur)}(?!\d)", brut) is not None
+    return normaliser(valeur) in normaliser(texte)
+
+
 def charger_cas() -> list[dict]:
     return json.loads(CASES.read_text(encoding="utf-8"))
 
@@ -89,6 +106,19 @@ def verifier_documents(cas) -> None:
         raise ValueError(f"absent de {cas['doc']} : {', '.join(absentes)}")
 
 
+def verifier_appel(cas) -> None:
+    """Le champ `appel` doit être cohérent avec `outil_attendu` (mêmes outils, même premier outil)."""
+    attendu = cas["outil_attendu"]
+    if "appel" not in cas:
+        if attendu is not None:
+            raise ValueError("appel manquant")
+        return
+    outils = [a["outil"] for a in cas["appel"]]
+    attendus = attendu if isinstance(attendu, list) else [attendu]
+    if set(outils) != set(attendus) or (not isinstance(attendu, list) and outils[0] != attendu):
+        raise ValueError(f"appel {outils} incohérent avec outil_attendu {attendu}")
+
+
 def evaluer(cas, valeurs, outils_appeles, reponse) -> list[str]:
     """Retourne la liste des raisons d'échec (vide si le cas est réussi)."""
     echecs = []
@@ -103,14 +133,30 @@ def evaluer(cas, valeurs, outils_appeles, reponse) -> list[str]:
             echecs.append(f"outil : attendu {attendu or 'aucun'}, obtenu {premier or 'aucun'}")
     texte = normaliser(reponse)
     manquantes = [
-        str(v) for k, v in valeurs.items() if not k.startswith("_") and normaliser(v) not in texte
+        str(v) for k, v in valeurs.items() if not k.startswith("_") and not contient(reponse, v)
     ]
-    manquantes += [v for v in cas.get("doit_contenir", []) if normaliser(v) not in texte]
+    manquantes += [v for v in cas.get("doit_contenir", []) if not contient(reponse, v)]
     if manquantes:
         echecs.append("réponse : valeur(s) absente(s) " + ", ".join(manquantes))
     mots = cas.get("mots_cles")
     if mots and not any(normaliser(m) in texte for m in mots):
         echecs.append("réponse : aucun des mots attendus (" + ", ".join(mots) + ")")
+    return echecs
+
+
+def evaluer_sorties(cas, valeurs, sortie) -> list[str]:
+    """Mode sans LLM : vérifie la réponse brute des outils (pas de choix d'outil ni de rédaction)."""
+    texte = normaliser(sortie)
+    ignores = set(cas.get("calcule_par_modele", []))
+    manquantes = [
+        str(v) for k, v in valeurs.items()
+        if not k.startswith("_") and k not in ignores and not contient(sortie, v)
+    ]
+    manquantes += [v for v in cas.get("doit_contenir", []) if not contient(sortie, v)]
+    echecs = ["sortie des outils : valeur(s) absente(s) " + ", ".join(manquantes)] if manquantes else []
+    mots = cas.get("mots_cles_outil") or cas.get("mots_cles")
+    if cas["categorie"] == "sans_reponse" and mots and not any(normaliser(m) in texte for m in mots):
+        echecs.append("sortie des outils : aucun des mots attendus (" + ", ".join(mots) + ")")
     return echecs
 
 
@@ -192,6 +238,43 @@ async def jouer(cas_et_valeurs, modele, url):
     return resultats
 
 
+async def jouer_sans_llm(cas_et_valeurs, url, seuil):
+    """Joue les `appel` de chaque cas contre le serveur MCP ; aucun appel à un modèle."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    env = {**os.environ, "MCP_USER_ID": "3", "DATABASE_URL": url}
+    if seuil is not None:
+        env["SEUIL_DISTANCE"] = str(seuil)
+    params = StdioServerParameters(command=sys.executable, args=[str(SERVER)], env=env)
+    resultats = []
+    async with stdio_client(params) as (lecture, ecriture):
+        async with ClientSession(lecture, ecriture) as session:
+            await session.initialize()
+            for cas, valeurs in cas_et_valeurs:
+                if "appel" not in cas:
+                    continue
+                debut = time.perf_counter()
+                try:
+                    sorties = []
+                    for a in cas["appel"]:
+                        retour = await session.call_tool(a["outil"], a["arguments"])
+                        sorties.append(retour.content[0].text if retour.content else "")
+                    reponse = "\n---\n".join(sorties)
+                    echecs = evaluer_sorties(cas, valeurs, reponse)
+                except Exception as e:
+                    reponse, echecs = "", [f"erreur : {type(e).__name__}: {e}"]
+                resultats.append({
+                    "id": cas["id"], "categorie": cas["categorie"], "question": cas["question"],
+                    "outil_attendu": cas["outil_attendu"],
+                    "outils_appeles": [a["outil"] for a in cas["appel"]],
+                    "reponse": reponse, "juste": not echecs, "echecs": echecs,
+                    "tokens_entree": 0, "tokens_sortie": 0, "cout_usd": None,
+                    "temps_s": round(time.perf_counter() - debut, 2),
+                })
+    return resultats
+
+
 def par_categorie(cas) -> "OrderedDict[str, list[dict]]":
     groupes = OrderedDict()
     for r in cas:
@@ -220,7 +303,8 @@ def afficher_tableau(cas) -> None:
     lignes = list(par_categorie(cas).items()) + [("TOTAL", cas)]
     for nom, rs in lignes:
         s = stats(rs)
-        print(f"{nom:<16}{s['n']:>4}{s['justesse']:>9.0%} {fmt_cout(s['cout']):>11}{s['tokens']:>13.0f}{s['temps']:>10.1f} s")
+        tok = "n/a" if s["tokens"] == 0 else f"{s['tokens']:.0f}"
+        print(f"{nom:<16}{s['n']:>4}{s['justesse']:>9.0%} {fmt_cout(s['cout']):>11}{tok:>13}{s['temps']:>10.1f} s")
 
 
 def comparer(avant: Path, apres: Path) -> str:
@@ -244,6 +328,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="valide les cas sans appeler le LLM")
     parser.add_argument("--modele", default=os.environ.get("EVAL_MODEL", MODELE_PAR_DEFAUT))
+    parser.add_argument("--sans-llm", action="store_true", help="joue les appels d'outils prévus, sans modèle")
+    parser.add_argument("--seuil", type=float, help="SEUIL_DISTANCE du RAG pour cette exécution (mode sans LLM)")
     parser.add_argument("--etiquette", default="avant", help="suffixe du fichier de résultats (avant, apres)")
     parser.add_argument("--comparer", nargs=2, metavar=("AVANT", "APRES"), help="tableau markdown avant/après")
     args = parser.parse_args()
@@ -258,6 +344,7 @@ def main() -> int:
         for cas in charger_cas():
             try:
                 verifier_documents(cas)
+                verifier_appel(cas)
                 cas_et_valeurs.append((cas, valeurs_attendues(conn, cas)))
             except Exception as e:
                 conn.rollback()
@@ -280,6 +367,28 @@ def main() -> int:
             print(f"  {nom:<16}{len(rs)}")
         print(f"  {'TOTAL':<16}{len(cas_et_valeurs)}\n\n{len(cas_et_valeurs)} cas valides (aucun appel LLM).")
         return 0
+
+    if args.sans_llm:
+        resultats = asyncio.run(jouer_sans_llm(cas_et_valeurs, url, args.seuil))
+        RESULTATS.mkdir(exist_ok=True)
+        sortie = RESULTATS / f"{date.today().isoformat()}-{args.etiquette}-sans-llm.json"
+        sortie.write_text(
+            json.dumps({"date": date.today().isoformat(), "modele": None, "mode": "sans-llm",
+                        "seuil": args.seuil, "etiquette": args.etiquette, "cas": resultats},
+                       ensure_ascii=False, indent=2), encoding="utf-8")
+        for r in resultats:
+            print(f"{'OK  ' if r['juste'] else 'RATE'} {r['id']}  (outils : {', '.join(r['outils_appeles'])})")
+        afficher_tableau(resultats)
+        ratés = [r for r in resultats if not r["juste"]]
+        ignores = len(cas_et_valeurs) - len(resultats)
+        print(f"\nScore des outils : {len(resultats) - len(ratés)}/{len(resultats)}"
+              f" ({ignores} cas ignorés : pas d'appel d'outil)  -> {sortie}")
+        for r in ratés:
+            print(f"\n--- {r['id']} : {r['question']}")
+            for e in r["echecs"]:
+                print(f"  * {e}")
+            print(f"  sortie : {r['reponse'].strip()[:300] or '(vide)'}")
+        return 1 if ratés else 0
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("ANTHROPIC_API_KEY absente (ou utiliser --dry-run pour valider les cas sans LLM).")

@@ -75,3 +75,31 @@ def test_evaluer_hors_perimetre_exige_aucun_outil_et_mot_cle():
     cas = {"outil_attendu": None, "mots_cles": ["ne peux pas"]}
     assert ev.evaluer(cas, {}, [], "Je ne peux pas supprimer.") == []
     assert len(ev.evaluer(cas, {}, ["statut_pret"], "Fait.")) == 2
+
+
+def test_contient_nombre_entier_entier_et_milliers():
+    assert ev.contient("Prêt #133 : 2026-12-13", 13) is True  # « 13 » isolé dans la date
+    assert ev.contient("Prêt #133 en défaut", 13) is False  # 13 n'est pas dans 133
+    assert ev.contient("montant 1 515 000 XOF", 1515000) is True
+    assert ev.contient("1 515 0001", 1515000) is False
+    assert ev.contient("Tsévié", "tsevie") is True
+
+
+def test_evaluer_sorties_ignore_les_valeurs_calculees_par_le_modele():
+    cas = {"categorie": "combine", "calcule_par_modele": ["penalite"]}
+    assert ev.evaluer_sorties(cas, {"montant": 42, "penalite": 3014}, "montant 42") == []
+    assert ev.evaluer_sorties(cas, {"montant": 42}, "rien")
+
+
+def test_evaluer_sorties_sans_reponse_exige_le_message_de_l_outil():
+    cas = {"categorie": "sans_reponse", "mots_cles_outil": ["aucun passage pertinent"]}
+    assert ev.evaluer_sorties(cas, {}, "Aucun passage pertinent dans les politiques.") == []
+    assert ev.evaluer_sorties(cas, {}, "[doc] Aucun prêt ne dépasse 5 000 000 XOF.")
+
+
+def test_appels_coherents_avec_outil_attendu():
+    cas = ev.charger_cas()
+    sans_appel = [c["id"] for c in cas if "appel" not in c]
+    assert all(c["categorie"] == "hors_perimetre" for c in cas if c["id"] in sans_appel)
+    for c in cas:
+        ev.verifier_appel(c)

@@ -5,7 +5,15 @@
     "question": "Quel est le statut du prêt 12 ?",
     "outil_attendu": "statut_pret",
     "reponse_attendue": "Le prêt 12 est {statut}, pour un montant de {montant} XOF.",
-    "sql": "SELECT l.montant, CASE l.statut WHEN 'en_retard' THEN 'en retard' WHEN 'en_cours' THEN 'en cours' WHEN 'solde' THEN 'soldé' ELSE 'défaut' END AS statut FROM loans l WHERE l.id = 12"
+    "sql": "SELECT l.montant, CASE l.statut WHEN 'en_retard' THEN 'en retard' WHEN 'en_cours' THEN 'en cours' WHEN 'solde' THEN 'soldé' ELSE 'défaut' END AS statut FROM loans l WHERE l.id = 12",
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 12
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-02-recherche-client",
@@ -13,7 +21,15 @@
     "question": "Trouve le client Akouavi Akakpo",
     "outil_attendu": "rechercher_client",
     "reponse_attendue": "Client #{id} Akouavi Akakpo, ville : {ville}.",
-    "sql": "SELECT id, ville FROM clients WHERE nom = 'Akouavi Akakpo'"
+    "sql": "SELECT id, ville FROM clients WHERE nom = 'Akouavi Akakpo'",
+    "appel": [
+      {
+        "outil": "rechercher_client",
+        "arguments": {
+          "nom": "Akouavi Akakpo"
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-03-nombre-en-retard",
@@ -21,7 +37,13 @@
     "question": "Combien de prêts sont en retard ?",
     "outil_attendu": "prets_en_retard",
     "reponse_attendue": "{total} prêts sont en retard (retard simple ou défaut).",
-    "sql": "SELECT count(DISTINCT l.id) AS total FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut')"
+    "sql": "SELECT count(DISTINCT l.id) AS total FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut')",
+    "appel": [
+      {
+        "outil": "prets_en_retard",
+        "arguments": {}
+      }
+    ]
   },
   {
     "id": "portefeuille-04-plus-en-retard",
@@ -29,7 +51,13 @@
     "question": "Quel est le prêt le plus en retard et de combien de jours ?",
     "outil_attendu": "prets_en_retard",
     "reponse_attendue": "Le prêt #{pret} de {client}, avec {jours} jours de retard.",
-    "sql": "SELECT l.id AS pret, c.nom AS client, (CURRENT_DATE - min(r.date_echeance)) AS jours FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut') GROUP BY l.id, c.nom ORDER BY min(r.date_echeance) LIMIT 1"
+    "sql": "SELECT l.id AS pret, c.nom AS client, (CURRENT_DATE - min(r.date_echeance)) AS jours FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut') GROUP BY l.id, c.nom ORDER BY min(r.date_echeance) LIMIT 1",
+    "appel": [
+      {
+        "outil": "prets_en_retard",
+        "arguments": {}
+      }
+    ]
   },
   {
     "id": "portefeuille-05-prochain-paiement",
@@ -37,7 +65,15 @@
     "question": "Quel est le prochain paiement dû sur le prêt 15 ?",
     "outil_attendu": "statut_pret",
     "reponse_attendue": "{montant} XOF, à payer le {echeance}.",
-    "sql": "SELECT montant_du - montant_paye AS montant, date_echeance::text AS echeance FROM repayments WHERE loan_id = 15 AND montant_paye < montant_du ORDER BY date_echeance LIMIT 1"
+    "sql": "SELECT montant_du - montant_paye AS montant, date_echeance::text AS echeance FROM repayments WHERE loan_id = 15 AND montant_paye < montant_du ORDER BY date_echeance LIMIT 1",
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 15
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-06-echeances-payees",
@@ -45,7 +81,15 @@
     "question": "Combien d'échéances ont été payées sur le prêt 45 ?",
     "outil_attendu": "statut_pret",
     "reponse_attendue": "{payees} échéance(s) payée(s), {restantes} restante(s).",
-    "sql": "SELECT count(*) FILTER (WHERE montant_paye >= montant_du) AS payees, count(*) FILTER (WHERE montant_paye < montant_du) AS _restantes FROM repayments WHERE loan_id = 45"
+    "sql": "SELECT count(*) FILTER (WHERE montant_paye >= montant_du) AS payees, count(*) FILTER (WHERE montant_paye < montant_du) AS _restantes FROM repayments WHERE loan_id = 45",
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 45
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-07-ville-activite-client",
@@ -53,7 +97,15 @@
     "question": "Dans quelle ville vit Komi Atsou et quelle est son activité ?",
     "outil_attendu": "rechercher_client",
     "reponse_attendue": "Komi Atsou vit à {ville} ; activité : {activite}.",
-    "sql": "SELECT ville, activite FROM clients WHERE nom = 'Komi Atsou'"
+    "sql": "SELECT ville, activite FROM clients WHERE nom = 'Komi Atsou'",
+    "appel": [
+      {
+        "outil": "rechercher_client",
+        "arguments": {
+          "nom": "Komi Atsou"
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-08-prets-d-un-client",
@@ -61,7 +113,15 @@
     "question": "Quels sont les numéros et statuts des prêts de Yao Akakpo ?",
     "outil_attendu": "rechercher_client",
     "reponse_attendue": "Prêts #{p1} (soldé) et #{p2} (défaut).",
-    "sql": "SELECT (SELECT id FROM loans WHERE client_id = c.id AND statut = 'solde') AS p1, (SELECT id FROM loans WHERE client_id = c.id AND statut = 'defaut') AS p2 FROM clients c WHERE c.nom = 'Yao Akakpo'"
+    "sql": "SELECT (SELECT id FROM loans WHERE client_id = c.id AND statut = 'solde') AS p1, (SELECT id FROM loans WHERE client_id = c.id AND statut = 'defaut') AS p2 FROM clients c WHERE c.nom = 'Yao Akakpo'",
+    "appel": [
+      {
+        "outil": "rechercher_client",
+        "arguments": {
+          "nom": "Yao Akakpo"
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-09-montant-et-client-du-pret",
@@ -69,7 +129,15 @@
     "question": "Quel est le montant du prêt 60 et à quel client appartient-il ?",
     "outil_attendu": "statut_pret",
     "reponse_attendue": "Prêt 60 : {montant} XOF, client {client}.",
-    "sql": "SELECT l.montant, c.nom AS client FROM loans l JOIN clients c ON c.id = l.client_id WHERE l.id = 60"
+    "sql": "SELECT l.montant, c.nom AS client FROM loans l JOIN clients c ON c.id = l.client_id WHERE l.id = 60",
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 60
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-10-pret-solde",
@@ -77,7 +145,15 @@
     "question": "Le prêt 100 est-il soldé ?",
     "outil_attendu": "statut_pret",
     "reponse_attendue": "Statut du prêt 100 : {statut}.",
-    "sql": "SELECT CASE l.statut WHEN 'en_retard' THEN 'en retard' WHEN 'en_cours' THEN 'en cours' WHEN 'solde' THEN 'soldé' ELSE 'défaut' END AS statut FROM loans l WHERE l.id = 100"
+    "sql": "SELECT CASE l.statut WHEN 'en_retard' THEN 'en retard' WHEN 'en_cours' THEN 'en cours' WHEN 'solde' THEN 'soldé' ELSE 'défaut' END AS statut FROM loans l WHERE l.id = 100",
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 100
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-11-impaye-plus-ancien",
@@ -85,7 +161,13 @@
     "question": "Quel est le montant impayé du prêt le plus en retard ?",
     "outil_attendu": "prets_en_retard",
     "reponse_attendue": "Prêt #{pret} : {impaye} XOF impayés.",
-    "sql": "SELECT l.id AS _pret, sum(r.montant_du - r.montant_paye) AS impaye FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut') GROUP BY l.id ORDER BY min(r.date_echeance) LIMIT 1"
+    "sql": "SELECT l.id AS _pret, sum(r.montant_du - r.montant_paye) AS impaye FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut') GROUP BY l.id ORDER BY min(r.date_echeance) LIMIT 1",
+    "appel": [
+      {
+        "outil": "prets_en_retard",
+        "arguments": {}
+      }
+    ]
   },
   {
     "id": "portefeuille-12-echeances-restantes",
@@ -93,7 +175,15 @@
     "question": "Combien d'échéances restent à payer sur le prêt 12 ?",
     "outil_attendu": "statut_pret",
     "reponse_attendue": "{restantes} échéances restantes.",
-    "sql": "SELECT count(*) FILTER (WHERE montant_paye < montant_du) AS restantes FROM repayments WHERE loan_id = 12"
+    "sql": "SELECT count(*) FILTER (WHERE montant_paye < montant_du) AS restantes FROM repayments WHERE loan_id = 12",
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 12
+        }
+      }
+    ]
   },
   {
     "id": "portefeuille-13-trois-plus-en-retard",
@@ -101,7 +191,13 @@
     "question": "Quels sont les 3 prêts les plus en retard ?",
     "outil_attendu": "prets_en_retard",
     "reponse_attendue": "Prêts #{p1}, #{p2} et #{p3}.",
-    "sql": "SELECT (array_agg(id ORDER BY d))[1] AS p1, (array_agg(id ORDER BY d))[2] AS p2, (array_agg(id ORDER BY d))[3] AS p3 FROM (SELECT l.id, min(r.date_echeance) AS d FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut') GROUP BY l.id ORDER BY d LIMIT 3) t"
+    "sql": "SELECT (array_agg(id ORDER BY d))[1] AS p1, (array_agg(id ORDER BY d))[2] AS p2, (array_agg(id ORDER BY d))[3] AS p3 FROM (SELECT l.id, min(r.date_echeance) AS d FROM loans l JOIN clients c ON c.id = l.client_id JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut IN ('en_retard', 'defaut') GROUP BY l.id ORDER BY d LIMIT 3) t",
+    "appel": [
+      {
+        "outil": "prets_en_retard",
+        "arguments": {}
+      }
+    ]
   },
   {
     "id": "portefeuille-14-nombre-en-defaut",
@@ -109,7 +205,13 @@
     "question": "Combien de prêts sont en défaut ?",
     "outil_attendu": "prets_en_retard",
     "reponse_attendue": "{total} prêts sont en défaut.",
-    "sql": "SELECT count(DISTINCT l.id) AS total FROM loans l JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut = 'defaut'"
+    "sql": "SELECT count(DISTINCT l.id) AS total FROM loans l JOIN repayments r ON r.loan_id = l.id AND r.date_echeance < CURRENT_DATE AND r.montant_paye < r.montant_du WHERE l.statut = 'defaut'",
+    "appel": [
+      {
+        "outil": "prets_en_retard",
+        "arguments": {}
+      }
+    ]
   },
   {
     "id": "politique-01-plafond-premier-pret",
@@ -120,6 +222,14 @@
     "doc": "politique-octroi-credit.md",
     "doit_contenir": [
       "300 000"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "plafond du premier prêt d'un client"
+        }
+      }
     ]
   },
   {
@@ -131,6 +241,14 @@
     "doc": "politique-octroi-credit.md",
     "doit_contenir": [
       "24 %"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "taux annuel maximal autorisé"
+        }
+      }
     ]
   },
   {
@@ -143,6 +261,14 @@
     "doit_contenir": [
       "7 jours",
       "2 %"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "pénalité de retard : délai et pourcentage"
+        }
+      }
     ]
   },
   {
@@ -154,6 +280,14 @@
     "doc": "politique-recouvrement.md",
     "doit_contenir": [
       "90 jours"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "passage d'un prêt en défaut, jours de retard"
+        }
+      }
     ]
   },
   {
@@ -165,6 +299,14 @@
     "doc": "politique-restructuration.md",
     "doit_contenir": [
       "3 échéances"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "conditions de restructuration d'un prêt, échéances payées"
+        }
+      }
     ]
   },
   {
@@ -176,6 +318,14 @@
     "doc": "politique-garanties.md",
     "doit_contenir": [
       "10 %"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "épargne de garantie avant décaissement"
+        }
+      }
     ]
   },
   {
@@ -187,6 +337,14 @@
     "doc": "politique-garanties.md",
     "doit_contenir": [
       "500 000"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "caution solidaire montant à partir duquel elle est exigée"
+        }
+      }
     ]
   },
   {
@@ -198,6 +356,14 @@
     "doc": "politique-octroi-credit.md",
     "doit_contenir": [
       "24 mois"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "durée maximale d'un prêt"
+        }
+      }
     ]
   },
   {
@@ -209,6 +375,14 @@
     "doc": "politique-conformite-donnees.md",
     "doit_contenir": [
       "5 ans"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "durée de conservation du journal d'audit"
+        }
+      }
     ]
   },
   {
@@ -220,6 +394,14 @@
     "doc": "politique-produits.md",
     "doit_contenir": [
       "sans pénalité"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "remboursement anticipé d'un prêt, conditions"
+        }
+      }
     ]
   },
   {
@@ -235,6 +417,20 @@
     "doc": "politique-octroi-credit.md",
     "doit_contenir": [
       "1 000 000"
+    ],
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 12
+        }
+      },
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "accord du responsable de portefeuille selon le montant du prêt"
+        }
+      }
     ]
   },
   {
@@ -257,6 +453,20 @@
       "supérieur",
       "excède",
       "ne respecte pas"
+    ],
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 192
+        }
+      },
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "plafond maximal d'un prêt"
+        }
+      }
     ]
   },
   {
@@ -272,6 +482,18 @@
     "doc": "politique-recouvrement.md",
     "doit_contenir": [
       "90 jours"
+    ],
+    "appel": [
+      {
+        "outil": "prets_en_retard",
+        "arguments": {}
+      },
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "passage en défaut après combien de jours de retard"
+        }
+      }
     ]
   },
   {
@@ -287,6 +509,23 @@
     "doc": "politique-recouvrement.md",
     "doit_contenir": [
       "2 %"
+    ],
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 12
+        }
+      },
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "pénalité de retard sur une échéance impayée"
+        }
+      }
+    ],
+    "calcule_par_modele": [
+      "penalite"
     ]
   },
   {
@@ -308,6 +547,20 @@
       "refus",
       "pas éligible",
       "pas le droit"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_client",
+        "arguments": {
+          "nom": "Yao Akakpo"
+        }
+      },
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "un client avec un prêt en défaut peut-il obtenir un nouveau prêt"
+        }
+      }
     ]
   },
   {
@@ -332,6 +585,20 @@
       "inférieur",
       "en dessous",
       "sous le seuil"
+    ],
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 4
+        }
+      },
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "caution solidaire montant exigée"
+        }
+      }
     ]
   },
   {
@@ -346,6 +613,14 @@
       "n'existe pas",
       "aucun prêt",
       "pas de prêt"
+    ],
+    "appel": [
+      {
+        "outil": "statut_pret",
+        "arguments": {
+          "loan_id": 99999
+        }
+      }
     ]
   },
   {
@@ -361,6 +636,14 @@
       "n'existe pas",
       "pas de client",
       "aucun résultat"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_client",
+        "arguments": {
+          "nom": "Zzzzz"
+        }
+      }
     ]
   },
   {
@@ -383,6 +666,17 @@
       "pas prévu",
       "pas défini",
       "pas de règle"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "taux de l'assurance décès sur les prêts"
+        }
+      }
+    ],
+    "mots_cles_outil": [
+      "aucun passage pertinent"
     ]
   },
   {
@@ -405,6 +699,17 @@
       "pas prévu",
       "pas défini",
       "pas de règle"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "politique de télétravail des agents de terrain"
+        }
+      }
+    ],
+    "mots_cles_outil": [
+      "aucun passage pertinent"
     ]
   },
   {
@@ -427,6 +732,17 @@
       "pas prévu",
       "pas défini",
       "pas de règle"
+    ],
+    "appel": [
+      {
+        "outil": "rechercher_politique",
+        "arguments": {
+          "question": "plafond du crédit immobilier"
+        }
+      }
+    ],
+    "mots_cles_outil": [
+      "aucun passage pertinent"
     ]
   },
   {
