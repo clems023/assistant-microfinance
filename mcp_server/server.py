@@ -31,7 +31,7 @@ MAX_JOURNAL = 50
 NB_PASSAGES = 3
 EXTRAIT_MAX = 400
 # Distance cosinus maximale (0 = identique) au-dela de laquelle un passage est juge non pertinent.
-SEUIL_DISTANCE = float(os.environ.get("SEUIL_DISTANCE", "0.17"))
+SEUIL_DISTANCE = float(os.environ.get("SEUIL_DISTANCE", "0.16"))
 INTROUVABLE = "Prêt introuvable."
 
 # Libelles affiches (les valeurs stockees en base, elles, ne changent pas).
