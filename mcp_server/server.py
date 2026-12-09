@@ -200,7 +200,7 @@ def statut_pret(loan_id: int) -> str:
 
 @mcp.tool()
 def prets_en_retard() -> str:
-    """Vue d'ensemble du portefeuille à risque : nombre total de prêts en retard ou en défaut et les 10
+    """Vue d'ensemble du portefeuille à risque : nombre total de prêts en retard ou en défaut (avec le détail par statut) et les 10
     plus anciens impayés (client, montant impayé, jours de retard). Sans argument. Pour un prêt précis,
     utiliser statut_pret ; pour la règle de relance ou de pénalité, rechercher_politique."""
 
@@ -215,9 +215,10 @@ def prets_en_retard() -> str:
         if role == "agent_terrain":
             base += " AND l.agent_id = %s"
             args.append(user_id)
-        total = conn.execute(
-            "SELECT count(DISTINCT l.id)" + base, args
-        ).fetchone()[0]
+        par_statut = dict(conn.execute(
+            "SELECT l.statut, count(DISTINCT l.id)" + base + " GROUP BY l.statut", args
+        ).fetchall())
+        total = sum(par_statut.values())
         if total == 0:
             return "ok", "Aucun prêt en retard."
         lignes = conn.execute(
@@ -231,7 +232,10 @@ def prets_en_retard() -> str:
             for i, n, s, m, j in lignes
         )
         suite = f"\n... et {total - len(lignes)} autre(s)." if total > len(lignes) else ""
-        return "ok", f"{total} prêt(s) en retard :\n{corps}{suite}"
+        detail = ", ".join(
+            f"{par_statut[st]} {LIBELLES_STATUT[st]}" for st in ("en_retard", "defaut") if st in par_statut
+        )
+        return "ok", f"{total} prêt(s) en retard ({detail}) :\n{corps}{suite}"
 
     return executer("prets_en_retard", {}, impl)
 

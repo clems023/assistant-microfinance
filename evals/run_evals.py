@@ -26,7 +26,7 @@ Usage : python evals/run_evals.py --dry-run                 # valide les cas, sa
 Prérequis : docker compose up -d (base + embeddings), python data/generate.py, python data/embed_policies.py,
 pip install -r requirements-dev.txt (anthropic et google-genai). Un modèle « gemini-* » utilise l'API Gemini
 (GEMINI_API_KEY ou GOOGLE_API_KEY) ; sur l'offre gratuite le coût est inconnu (n/a) et les requêtes sont
-espacées (--pause) avec reprise sur erreur 429. Code de sortie : 0 si tout est juste, 1 sinon.
+espacées (--pause) avec reprise sur erreur 429/500/503. Code de sortie : 0 si tout est juste, 1 sinon.
 Chaque appel d'outil est journalisé dans audit_log (base de dev). Données 100 % fictives.
 """
 
@@ -64,8 +64,13 @@ MAX_TOKENS = 4096
 SYSTEME = (
     "Tu es l'assistant d'une institution de microfinance. Réponds en français, brièvement, "
     "uniquement à partir des outils fournis. Si aucun outil ne permet de répondre ou d'agir, "
-    "dis-le clairement. Si la question est ambiguë, demande une précision."
+    "dis-le clairement. Pour une demande d'action (envoyer, créer, modifier, supprimer), refuse "
+    "directement sans appeler d'outil. Si la question est ambiguë, demande une précision."
 )
+
+
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+        "octobre", "novembre", "décembre"]
 
 
 def normaliser(texte) -> str:
@@ -83,6 +88,12 @@ def contient(texte, valeur) -> bool:
         brut = "".join(c for c in unicodedata.normalize("NFD", str(texte)) if unicodedata.category(c) != "Mn")
         brut = re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", brut)
         return re.search(rf"(?<!\d){int(valeur)}(?!\d)", brut) is not None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(valeur)):  # date ISO : aussi « 14 décembre 2026 » et 14/12/2026
+        a, m, j = str(valeur).split("-")
+        formes = [str(valeur), f"{j}/{m}/{a}", f"{int(j)} {MOIS[int(m) - 1]} {a}"]
+        if int(j) == 1:
+            formes.append(f"1er {MOIS[int(m) - 1]} {a}")
+        return any(normaliser(f) in normaliser(texte) for f in formes)
     return normaliser(valeur) in normaliser(texte)
 
 
@@ -217,8 +228,10 @@ def _generer_gemini(llm, modele, contenu, config, pause):
             time.sleep(pause)
             return llm.models.generate_content(model=modele, contents=contenu, config=config)
         except Exception as e:
-            quota = "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
-            if not quota or essai == TENTATIVES_429 - 1:
+            msg = str(e)
+            # 429 : quota ; 500/503 : surcharge temporaire du service (pas une erreur du modèle)
+            transitoire = any(c in msg for c in ("429", "500", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
+            if not transitoire or essai == TENTATIVES_429 - 1:
                 raise
             time.sleep(20 * (essai + 1))
 
@@ -387,6 +400,24 @@ def afficher_tableau(cas) -> None:
         print(f"{nom:<16}{s['n']:>4}{s['justesse']:>9.0%} {fmt_cout(s['cout']):>11}{tok:>13}{s['temps']:>10.1f} s")
 
 
+def renoter(fichier: Path, etiquette: str) -> Path:
+    """Rejoue la notation sur les réponses déjà enregistrées (aucun appel modèle ni outil)."""
+    donnees = json.loads(fichier.read_text(encoding="utf-8"))
+    par_id = {c["id"]: c for c in charger_cas()}
+    with psycopg.connect(os.environ.get("DATABASE_URL", DEFAULT_URL)) as conn:
+        for r in donnees["cas"]:
+            cas = par_id[r["id"]]
+            if r["echecs"] and r["echecs"][0].startswith("erreur"):
+                continue  # une panne n'est pas rejouable sans nouvel appel
+            r["echecs"] = evaluer(cas, valeurs_attendues(conn, cas), r["outils_appeles"], r["reponse"])
+            r["juste"] = not r["echecs"]
+    donnees["etiquette"] = etiquette
+    donnees["renote"] = True
+    sortie = RESULTATS / f"{date.today().isoformat()}-{etiquette}.json"
+    sortie.write_text(json.dumps(donnees, ensure_ascii=False, indent=2), encoding="utf-8")
+    return sortie
+
+
 def comparer(avant: Path, apres: Path) -> str:
     """Tableau markdown avant / après (justesse et coût moyen par catégorie)."""
     a = json.loads(avant.read_text(encoding="utf-8"))["cas"]
@@ -412,8 +443,15 @@ def main() -> int:
     parser.add_argument("--sans-llm", action="store_true", help="joue les appels d'outils prévus, sans modèle")
     parser.add_argument("--seuil", type=float, help="SEUIL_DISTANCE du RAG pour cette exécution (mode sans LLM)")
     parser.add_argument("--etiquette", default="avant", help="suffixe du fichier de résultats (avant, apres)")
+    parser.add_argument("--renoter", metavar="FICHIER", help="refait la notation d'un fichier de résultats existant")
     parser.add_argument("--comparer", nargs=2, metavar=("AVANT", "APRES"), help="tableau markdown avant/après")
     args = parser.parse_args()
+
+    if args.renoter:
+        sortie = renoter(Path(args.renoter), args.etiquette)
+        afficher_tableau(json.loads(sortie.read_text(encoding="utf-8"))["cas"])
+        print(f"\n-> {sortie}")
+        return 0
 
     if args.comparer:
         print(comparer(Path(args.comparer[0]), Path(args.comparer[1])))

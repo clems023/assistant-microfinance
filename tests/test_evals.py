@@ -153,3 +153,15 @@ def test_schema_des_outils_lisible_avec_la_version_installee_du_sdk_mcp():
     for t in executer(AGENT_1, lister):
         schema = getattr(t, "input_schema", None) or t.inputSchema
         assert schema["type"] == "object"
+
+
+def test_contient_date_iso_accepte_la_forme_francaise():
+    assert ev.contient("payable le 14 décembre 2026", "2026-12-14")
+    assert ev.contient("le 14/12/2026", "2026-12-14")
+    assert ev.contient("le 1er janvier 2027", "2027-01-01")
+    assert not ev.contient("le 15 décembre 2026", "2026-12-14")
+
+
+def test_penalite_arrondie_ou_non_est_acceptee():
+    cas = {"outil_attendu": None}
+    assert ev.evaluer(cas, {"penalite": 3013}, [], "soit 3 013,80 XOF") == []
