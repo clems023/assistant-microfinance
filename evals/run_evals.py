@@ -286,7 +286,9 @@ async def jouer(cas_et_valeurs, modele, url, pause=PAUSE_GEMINI):
         async with ClientSession(lecture, ecriture) as session:
             await session.initialize()
             outils = [
-                {"name": t.name, "description": t.description or "", "input_schema": t.inputSchema}
+                {"name": t.name, "description": t.description or "",
+                 # mcp >= 2 : input_schema ; mcp 1.x : inputSchema
+                 "input_schema": getattr(t, "input_schema", None) or t.inputSchema}
                 for t in (await session.list_tools()).tools
             ]
             for cas, valeurs in cas_et_valeurs:

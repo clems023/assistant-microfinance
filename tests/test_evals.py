@@ -140,3 +140,16 @@ def test_boucle_gemini_avec_faux_client(monkeypatch):
     assert appeles == ["statut_pret"] and texte == "Prêt 12 en retard"
     assert (tin, tout) == (250, 23)
     assert ev.est_gemini("gemini-2.5-flash") and not ev.est_gemini("claude-haiku-5-5")
+
+
+def test_schema_des_outils_lisible_avec_la_version_installee_du_sdk_mcp():
+    """Régression : mcp 2.x nomme le champ input_schema (1.x : inputSchema)."""
+    from conftest import AGENT_1
+    from test_e2e_mcp import executer
+
+    async def lister(session):
+        return (await session.list_tools()).tools
+
+    for t in executer(AGENT_1, lister):
+        schema = getattr(t, "input_schema", None) or t.inputSchema
+        assert schema["type"] == "object"
