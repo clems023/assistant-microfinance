@@ -1,3 +1,4 @@
 # Dependances de developpement (captures d'ecran, evals) : pip install -r requirements-dev.txt
 pillow
 anthropic
+google-genai

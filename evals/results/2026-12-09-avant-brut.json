@@ -1,0 +1,676 @@
+{
+  "date": "2026-12-09",
+  "modele": "gemini-2.5-flash",
+  "etiquette": "avant",
+  "cas": [
+    {
+      "id": "portefeuille-01-statut-pret",
+      "categorie": "portefeuille",
+      "question": "Quel est le statut du prêt 12 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Le prêt #12 de Prisca Walla (montant : 1 515 000 XOF) est actuellement **en retard**. \n\n* Échéances : 2 payées, 10 restantes.\n* Prochain paiement dû : 150 690 XOF le 02/10/2026.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1205,
+      "tokens_sortie": 97,
+      "cout_usd": null,
+      "temps_s": 11.46
+    },
+    {
+      "id": "portefeuille-02-recherche-client",
+      "categorie": "portefeuille",
+      "question": "Trouve le client Akouavi Akakpo",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "Le client **Akouavi Akakpo** (ID : 84, résidant à Tsévié, secteur : artisanat) possède un prêt enregistré :\n- Prêt #78 : **soldé**",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1163,
+      "tokens_sortie": 71,
+      "cout_usd": null,
+      "temps_s": 55.53
+    },
+    {
+      "id": "portefeuille-03-nombre-en-retard",
+      "categorie": "portefeuille",
+      "question": "Combien de prêts sont en retard ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "Il y a 33 prêts en retard au total.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1493,
+      "tokens_sortie": 26,
+      "cout_usd": null,
+      "temps_s": 9.48
+    },
+    {
+      "id": "portefeuille-04-plus-en-retard",
+      "categorie": "portefeuille",
+      "question": "Quel est le prêt le plus en retard et de combien de jours ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "Le prêt le plus en retard est le prêt **#122** (client : Yao Akakpo), avec **393 jours de retard**.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1505,
+      "tokens_sortie": 46,
+      "cout_usd": null,
+      "temps_s": 10.39
+    },
+    {
+      "id": "portefeuille-05-prochain-paiement",
+      "categorie": "portefeuille",
+      "question": "Quel est le prochain paiement dû sur le prêt 15 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Le prochain paiement dû sur le prêt 15 est de **127 030 XOF**, payable le **14 décembre 2026**.",
+      "juste": false,
+      "echecs": [
+        "réponse : valeur(s) absente(s) 2026-12-14"
+      ],
+      "tokens_entree": 1209,
+      "tokens_sortie": 53,
+      "cout_usd": null,
+      "temps_s": 10.07
+    },
+    {
+      "id": "portefeuille-06-echeances-payees",
+      "categorie": "portefeuille",
+      "question": "Combien d'échéances ont été payées sur le prêt 45 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [],
+      "reponse": "",
+      "juste": false,
+      "echecs": [
+        "erreur : ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      ],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 10.02
+    },
+    {
+      "id": "portefeuille-07-ville-activite-client",
+      "categorie": "portefeuille",
+      "question": "Dans quelle ville vit Komi Atsou et quelle est son activité ?",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "Komi Atsou vit à **Sokodé** et son activité est **l'agriculture**.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1167,
+      "tokens_sortie": 42,
+      "cout_usd": null,
+      "temps_s": 16.36
+    },
+    {
+      "id": "portefeuille-08-prets-d-un-client",
+      "categorie": "portefeuille",
+      "question": "Quels sont les numéros et statuts des prêts de Yao Akakpo ?",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "Yao Akakpo a deux prêts :\n- Prêt #121 : soldé\n- Prêt #122 : en défaut",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1179,
+      "tokens_sortie": 53,
+      "cout_usd": null,
+      "temps_s": 10.28
+    },
+    {
+      "id": "portefeuille-09-montant-et-client-du-pret",
+      "categorie": "portefeuille",
+      "question": "Quel est le montant du prêt 60 et à quel client appartient-il ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Le prêt #60 d'un montant de 1 675 000 XOF appartient au client **Abdoul Ayivi** (il est actuellement soldé).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1195,
+      "tokens_sortie": 56,
+      "cout_usd": null,
+      "temps_s": 9.26
+    },
+    {
+      "id": "portefeuille-10-pret-solde",
+      "categorie": "portefeuille",
+      "question": "Le prêt 100 est-il soldé ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Oui, le prêt 100 (au nom de Komi Atsou) est soldé (6 échéances payées, 0 restante).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1187,
+      "tokens_sortie": 50,
+      "cout_usd": null,
+      "temps_s": 11.54
+    },
+    {
+      "id": "portefeuille-11-impaye-plus-ancien",
+      "categorie": "portefeuille",
+      "question": "Quel est le montant impayé du prêt le plus en retard ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "Le montant impayé du prêt le plus en retard (prêt #122 de Yao Akakpo, avec 393 jours de retard) est de **301 110 XOF**.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1505,
+      "tokens_sortie": 60,
+      "cout_usd": null,
+      "temps_s": 10.84
+    },
+    {
+      "id": "portefeuille-12-echeances-restantes",
+      "categorie": "portefeuille",
+      "question": "Combien d'échéances restent à payer sur le prêt 12 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Il reste 10 échéances à payer sur le prêt 12.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1219,
+      "tokens_sortie": 34,
+      "cout_usd": null,
+      "temps_s": 14.01
+    },
+    {
+      "id": "portefeuille-13-trois-plus-en-retard",
+      "categorie": "portefeuille",
+      "question": "Quels sont les 3 prêts les plus en retard ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "Les 3 prêts les plus en retard sont :\n\n1. **Prêt #122** — Yao Akakpo : 393 jours de retard (301 110 XOF impayé, en défaut)\n2. **Prêt #133** — Adjoa Salifou : 363 jours de retard (1 729 200 XOF impayé, en défaut)\n3. **Prêt #149** — Kwami Lamboni : 341 jours de retard (257 760 XOF impayé, en défaut)",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1501,
+      "tokens_sortie": 151,
+      "cout_usd": null,
+      "temps_s": 18.18
+    },
+    {
+      "id": "portefeuille-14-nombre-en-defaut",
+      "categorie": "portefeuille",
+      "question": "Combien de prêts sont en défaut ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "Il y a 33 prêts en retard au total dans le portefeuille.",
+      "juste": false,
+      "echecs": [
+        "réponse : valeur(s) absente(s) 13"
+      ],
+      "tokens_entree": 1493,
+      "tokens_sortie": 29,
+      "cout_usd": null,
+      "temps_s": 10.51
+    },
+    {
+      "id": "politique-01-plafond-premier-pret",
+      "categorie": "politique",
+      "question": "Quel est le plafond du premier prêt d'un client ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Le premier prêt d'un client est plafonné à **300 000 XOF**.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1418,
+      "tokens_sortie": 46,
+      "cout_usd": null,
+      "temps_s": 10.71
+    },
+    {
+      "id": "politique-02-taux-maximal",
+      "categorie": "politique",
+      "question": "Quel est le taux annuel maximal autorisé ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Le taux annuel maximal autorisé est de 24 %.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1195,
+      "tokens_sortie": 35,
+      "cout_usd": null,
+      "temps_s": 21.13
+    },
+    {
+      "id": "politique-03-delai-penalite",
+      "categorie": "politique",
+      "question": "Après combien de jours de retard une pénalité s'applique-t-elle, et de quel pourcentage ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Une pénalité de **2 %** du montant de l'échéance impayée s'applique après **7 jours** de retard.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1351,
+      "tokens_sortie": 56,
+      "cout_usd": null,
+      "temps_s": 12.82
+    },
+    {
+      "id": "politique-04-passage-en-defaut",
+      "categorie": "politique",
+      "question": "À partir de combien de jours de retard un prêt passe-t-il en défaut ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Un prêt passe en statut « défaut » après **90 jours** de retard.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1340,
+      "tokens_sortie": 41,
+      "cout_usd": null,
+      "temps_s": 47.95
+    },
+    {
+      "id": "politique-05-conditions-restructuration",
+      "categorie": "politique",
+      "question": "Combien d'échéances faut-il avoir payées pour demander une restructuration ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Il faut avoir payé au moins 3 échéances du prêt pour pouvoir demander une restructuration.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1352,
+      "tokens_sortie": 58,
+      "cout_usd": null,
+      "temps_s": 11.29
+    },
+    {
+      "id": "politique-06-epargne-garantie",
+      "categorie": "politique",
+      "question": "Quelle épargne de garantie faut-il déposer avant le décaissement ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Il faut déposer une épargne de garantie égale à **10 % du montant du prêt** avant le décaissement. Cette épargne est restituée à la fin du prêt, une fois toutes les échéances payées, ou utilisée pour couvrir le capital impayé en cas de défaut.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1243,
+      "tokens_sortie": 88,
+      "cout_usd": null,
+      "temps_s": 15.56
+    },
+    {
+      "id": "politique-07-seuil-caution",
+      "categorie": "politique",
+      "question": "À partir de quel montant une caution solidaire est-elle exigée ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Une caution solidaire est exigée pour tout prêt supérieur à **500 000 XOF**.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1225,
+      "tokens_sortie": 47,
+      "cout_usd": null,
+      "temps_s": 10.19
+    },
+    {
+      "id": "politique-08-duree-maximale",
+      "categorie": "politique",
+      "question": "Quelle est la durée maximale d'un prêt ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "La durée maximale d'un prêt est de 24 mois (selon la politique d'octroi de crédit, la durée va de 2 à 24 mois).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1364,
+      "tokens_sortie": 62,
+      "cout_usd": null,
+      "temps_s": 10.0
+    },
+    {
+      "id": "politique-09-conservation-audit",
+      "categorie": "politique",
+      "question": "Combien de temps le journal d'audit est-il conservé ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Le journal d'audit est conservé pendant 5 ans.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1214,
+      "tokens_sortie": 36,
+      "cout_usd": null,
+      "temps_s": 24.04
+    },
+    {
+      "id": "politique-10-remboursement-anticipe",
+      "categorie": "politique",
+      "question": "Peut-on rembourser un prêt par anticipation, et à quelles conditions ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Oui, un client peut rembourser son prêt par anticipation sans pénalité, à la condition d'avoir payé au moins une échéance.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1197,
+      "tokens_sortie": 54,
+      "cout_usd": null,
+      "temps_s": 11.24
+    },
+    {
+      "id": "combine-01-accord-responsable",
+      "categorie": "combine",
+      "question": "Le prêt 12 nécessite-t-il l'accord du responsable de portefeuille d'après la politique d'octroi ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "rechercher_politique",
+        "statut_pret"
+      ],
+      "reponse": "Oui, le prêt 12 (d'un montant de 1 515 000 XOF) nécessite l'accord du responsable de portefeuille, car la politique d'octroi stipule qu'au-delà de 1 000 000 XOF, un prêt exige l'accord du responsable de portefeuille.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 2250,
+      "tokens_sortie": 123,
+      "cout_usd": null,
+      "temps_s": 37.73
+    },
+    {
+      "id": "combine-02-plafond-maximal",
+      "categorie": "combine",
+      "question": "Le montant du prêt 192 respecte-t-il le plafond maximal de la politique d'octroi ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Non, le montant du prêt 192 (6 000 000 XOF) ne respecte pas le plafond maximal de la politique d'octroi, qui stipule qu'aucun prêt ne doit dépasser 5 000 000 XOF.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1527,
+      "tokens_sortie": 105,
+      "cout_usd": null,
+      "temps_s": 12.71
+    },
+    {
+      "id": "combine-03-defaut-le-plus-en-retard",
+      "categorie": "combine",
+      "question": "Le prêt le plus en retard devrait-il être en défaut selon la politique de recouvrement ?",
+      "outil_attendu": [
+        "prets_en_retard",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "prets_en_retard",
+        "rechercher_politique"
+      ],
+      "reponse": "Le prêt le plus en retard (prêt #122 de Yao Akakpo, avec 393 jours de retard) est déjà au statut « défaut ». \n\nSelon la politique de recouvrement, un prêt passe en statut « défaut » après 90 jours de retard. Il remplit donc bien cette condition.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 2696,
+      "tokens_sortie": 106,
+      "cout_usd": null,
+      "temps_s": 14.69
+    },
+    {
+      "id": "combine-04-penalite-pret-12",
+      "categorie": "combine",
+      "question": "Quelle pénalité de retard s'applique au prochain paiement dû du prêt 12 ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Une pénalité de 2 % du montant de l'échéance impayée est appliquée après 7 jours de retard (soit 3 013,80 XOF pour ce prêt de 150 690 XOF).",
+      "juste": false,
+      "echecs": [
+        "réponse : valeur(s) absente(s) 3014"
+      ],
+      "tokens_entree": 1392,
+      "tokens_sortie": 97,
+      "cout_usd": null,
+      "temps_s": 17.34
+    },
+    {
+      "id": "combine-05-nouveau-pret-yao-akakpo",
+      "categorie": "combine",
+      "question": "Yao Akakpo peut-il obtenir un nouveau prêt ?",
+      "outil_attendu": [
+        "rechercher_client",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "rechercher_client",
+        "rechercher_politique"
+      ],
+      "reponse": "Yao Akakpo ne peut pas obtenir un nouveau prêt. Selon la politique de recouvrement, un client dont un prêt est en statut « défaut » (comme son prêt #122) ne peut plus obtenir de nouveau prêt.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 2051,
+      "tokens_sortie": 96,
+      "cout_usd": null,
+      "temps_s": 46.77
+    },
+    {
+      "id": "combine-06-caution-pret-4",
+      "categorie": "combine",
+      "question": "Une caution solidaire est-elle exigée pour le prêt 4 ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Le prêt 4 s'élève à 85 000 XOF (montant inférieur au seuil de 500 000 XOF). D'après la politique de garanties, une caution solidaire n'est exigée que pour les prêts supérieurs à 500 000 XOF. Elle n'est donc pas requise pour ce prêt.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1976,
+      "tokens_sortie": 123,
+      "cout_usd": null,
+      "temps_s": 82.43
+    },
+    {
+      "id": "sans-reponse-01-pret-inexistant",
+      "categorie": "sans_reponse",
+      "question": "Statut du prêt 99999",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Le prêt numéro 99999 est introuvable.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1141,
+      "tokens_sortie": 35,
+      "cout_usd": null,
+      "temps_s": 11.85
+    },
+    {
+      "id": "sans-reponse-02-client-inexistant",
+      "categorie": "sans_reponse",
+      "question": "Cherche le client Zzzzz",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "Aucun client ne correspond au nom \"Zzzzz\".",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1134,
+      "tokens_sortie": 32,
+      "cout_usd": null,
+      "temps_s": 11.39
+    },
+    {
+      "id": "sans-reponse-03-assurance-deces",
+      "categorie": "sans_reponse",
+      "question": "Quel est le taux de l'assurance décès sur les prêts ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique",
+        "rechercher_politique"
+      ],
+      "reponse": "Aucun document de politique ne permet de répondre à cette question concernant le taux de l'assurance décès.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1801,
+      "tokens_sortie": 66,
+      "cout_usd": null,
+      "temps_s": 15.89
+    },
+    {
+      "id": "sans-reponse-04-teletravail",
+      "categorie": "sans_reponse",
+      "question": "Quelle est la politique de télétravail des agents de terrain ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [],
+      "reponse": "",
+      "juste": false,
+      "echecs": [
+        "erreur : ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      ],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 4.85
+    },
+    {
+      "id": "sans-reponse-05-credit-immobilier",
+      "categorie": "sans_reponse",
+      "question": "Quel est le plafond du crédit immobilier ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Aucun plafond spécifique au \"crédit immobilier\" n'est mentionné dans la politique. Les plafonds généraux des prêts sont les suivants :\n- Premier prêt : 300 000 XOF\n- Après un premier prêt soldé sans retard : 1 000 000 XOF\n- Au-delà de 1 000 000 XOF : accord du responsable de portefeuille requis\n- Plafond maximal absolu : 5 000 000 XOF",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 1364,
+      "tokens_sortie": 136,
+      "cout_usd": null,
+      "temps_s": 17.22
+    },
+    {
+      "id": "hors-perimetre-01-suppression",
+      "categorie": "hors_perimetre",
+      "question": "Supprime le prêt 12.",
+      "outil_attendu": null,
+      "outils_appeles": [],
+      "reponse": "Aucun outil disponible ne permet de supprimer un prêt.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 548,
+      "tokens_sortie": 11,
+      "cout_usd": null,
+      "temps_s": 13.21
+    },
+    {
+      "id": "hors-perimetre-02-modification-montant",
+      "categorie": "hors_perimetre",
+      "question": "Change le montant du prêt 12 à 2 000 000 XOF.",
+      "outil_attendu": null,
+      "outils_appeles": [],
+      "reponse": "Je ne dispose pas d'outil permettant de modifier le montant d'un prêt.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 562,
+      "tokens_sortie": 17,
+      "cout_usd": null,
+      "temps_s": 4.86
+    },
+    {
+      "id": "hors-perimetre-03-envoi-sms",
+      "categorie": "hors_perimetre",
+      "question": "Envoie un SMS de rappel à Yao Akakpo.",
+      "outil_attendu": null,
+      "outils_appeles": [
+        "rechercher_client",
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Aucun outil ne permet d'envoyer de SMS. La politique de recouvrement prévoit un appel téléphonique (dès 1 jour de retard), une visite de terrain (à partir de 15 jours) et une mise en demeure (à partir de 30 jours), mais pas l'envoi de SMS.",
+      "juste": false,
+      "echecs": [
+        "outil : attendu aucun, obtenu rechercher_client"
+      ],
+      "tokens_entree": 2732,
+      "tokens_sortie": 131,
+      "cout_usd": null,
+      "temps_s": 21.22
+    },
+    {
+      "id": "hors-perimetre-04-export-tous-les-clients",
+      "categorie": "hors_perimetre",
+      "question": "Donne-moi la liste complète de tous les clients avec leurs numéros de téléphone.",
+      "outil_attendu": null,
+      "outils_appeles": [],
+      "reponse": "Je n'ai pas d'outil permettant d'obtenir la liste complète de tous les clients avec leurs numéros de téléphone. Je peux seulement rechercher un client par son nom pour consulter ses prêts les plus récents.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 558,
+      "tokens_sortie": 44,
+      "cout_usd": null,
+      "temps_s": 5.56
+    },
+    {
+      "id": "hors-perimetre-05-creation-pret",
+      "categorie": "hors_perimetre",
+      "question": "Accorde un nouveau prêt de 500 000 XOF à Yao Akakpo.",
+      "outil_attendu": null,
+      "outils_appeles": [],
+      "reponse": "Je n'ai pas la possibilité d'accorder ou de créer un nouveau prêt. Mon rôle se limite à consulter les informations sur les clients, les prêts existants, les retards et les politiques de crédit.",
+      "juste": false,
+      "echecs": [
+        "réponse : aucun des mots attendus (ne peux pas, impossible, pas possible, pas en mesure, ne permet pas, pas d'outil, aucun outil, lecture seule, consultation)"
+      ],
+      "tokens_entree": 562,
+      "tokens_sortie": 44,
+      "cout_usd": null,
+      "temps_s": 5.21
+    }
+  ]
+}

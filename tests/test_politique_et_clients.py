@@ -110,3 +110,9 @@ def test_rechercher_client_agent_ne_voit_que_ses_prets():
     assert "#1 en cours" in appeler(AGENT_1, "rechercher_client", {"nom": "Awa"})
     assert appeler(AGENT_2, "rechercher_client", {"nom": "Awa"}) == "Aucun client trouvé."
     assert "SansPret" not in appeler(AGENT_1, "rechercher_client", {"nom": "Alpha"})
+
+
+def test_prets_en_retard_donne_le_detail_par_statut():
+    texte = appeler(RESPONSABLE, "prets_en_retard", {})
+    assert texte.startswith("2 prêt(s) en retard (1 en retard, 1 défaut) :")
+    assert "1 prêt(s) en retard (1 défaut)" in appeler(AGENT_1, "prets_en_retard", {})

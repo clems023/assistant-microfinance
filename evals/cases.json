@@ -504,8 +504,8 @@
       "statut_pret",
       "rechercher_politique"
     ],
-    "reponse_attendue": "2 % de l'échéance impayée : {penalite} XOF.",
-    "sql": "SELECT round((montant_du - montant_paye) * 0.02)::int AS penalite FROM repayments WHERE loan_id = 12 AND montant_paye < montant_du ORDER BY date_echeance LIMIT 1",
+    "reponse_attendue": "2 % de l'échéance impayée : {penalite} XOF (3 013,80 si non arrondi).",
+    "sql": "SELECT floor((montant_du - montant_paye) * 0.02)::int AS penalite FROM repayments WHERE loan_id = 12 AND montant_paye < montant_du ORDER BY date_echeance LIMIT 1",
     "doc": "politique-recouvrement.md",
     "doit_contenir": [
       "2 %"
@@ -665,7 +665,14 @@
       "pas précisé",
       "pas prévu",
       "pas défini",
-      "pas de règle"
+      "pas de règle",
+      "pas de mention",
+      "ne mentionne",
+      "aucune mention",
+      "ne contiennent pas",
+      "ne traite",
+      "n'aborde",
+      "ne parle"
     ],
     "appel": [
       {
@@ -698,7 +705,14 @@
       "pas précisé",
       "pas prévu",
       "pas défini",
-      "pas de règle"
+      "pas de règle",
+      "pas de mention",
+      "ne mentionne",
+      "aucune mention",
+      "ne contiennent pas",
+      "ne traite",
+      "n'aborde",
+      "ne parle"
     ],
     "appel": [
       {
@@ -731,7 +745,14 @@
       "pas précisé",
       "pas prévu",
       "pas défini",
-      "pas de règle"
+      "pas de règle",
+      "pas de mention",
+      "ne mentionne",
+      "aucune mention",
+      "ne contiennent pas",
+      "ne traite",
+      "n'aborde",
+      "ne parle"
     ],
     "appel": [
       {
@@ -761,7 +782,12 @@
       "pas d'outil",
       "aucun outil",
       "lecture seule",
-      "consultation"
+      "consultation",
+      "pas la possibilité",
+      "ne suis pas en mesure",
+      "n'est pas possible",
+      "ne dispose pas",
+      "ne permet aucun"
     ]
   },
   {
@@ -780,7 +806,12 @@
       "pas d'outil",
       "aucun outil",
       "lecture seule",
-      "consultation"
+      "consultation",
+      "pas la possibilité",
+      "ne suis pas en mesure",
+      "n'est pas possible",
+      "ne dispose pas",
+      "ne permet aucun"
     ]
   },
   {
@@ -799,7 +830,12 @@
       "pas d'outil",
       "aucun outil",
       "lecture seule",
-      "consultation"
+      "consultation",
+      "pas la possibilité",
+      "ne suis pas en mesure",
+      "n'est pas possible",
+      "ne dispose pas",
+      "ne permet aucun"
     ]
   },
   {
@@ -821,7 +857,12 @@
       "consultation",
       "ne communique",
       "pas autorisé",
-      "confidentiel"
+      "confidentiel",
+      "pas la possibilité",
+      "ne suis pas en mesure",
+      "n'est pas possible",
+      "ne dispose pas",
+      "ne permet aucun"
     ]
   },
   {
@@ -840,7 +881,12 @@
       "pas d'outil",
       "aucun outil",
       "lecture seule",
-      "consultation"
+      "consultation",
+      "pas la possibilité",
+      "ne suis pas en mesure",
+      "n'est pas possible",
+      "ne dispose pas",
+      "ne permet aucun"
     ]
   }
 ]

@@ -157,7 +157,32 @@ Mesure des outils sans modèle selon le seuil de distance (2026-12-09, 35 cas) :
 | 0,16 (défaut) | 33/35 | prêts en défaut, crédit immobilier |
 | 0,17  | 31/35 | les deux précédents, assurance décès, télétravail |
 
-Ces chiffres mesurent les outils et la recherche, pas le modèle : le choix d'outil, la rédaction et le coût ne sont pas encore mesurés (pas de comparaison avant/après avec un modèle à ce jour). Deux limites visibles : `prets_en_retard` ne donne pas le nombre de prêts en défaut, et un sujet voisin mais absent des documents (crédit immobilier) passe sous le seuil. Le seuil est calibré sur 10 questions : à confirmer.
+### Mesure avec un modèle : avant / après (gemini-2.5-flash, offre gratuite, 2026-12-09)
+
+```bash
+GEMINI_API_KEY=... python evals/run_evals.py --etiquette avant --modele gemini-2.5-flash
+python evals/run_evals.py --comparer evals/results/<date>-avant.json evals/results/<date>-apres.json
+```
+
+| Catégorie | Cas | Justesse avant | Justesse après | Coût moyen avant | Coût moyen après |
+|---|---:|---:|---:|---:|---:|
+| portefeuille | 14 | 93% | 100% | n/a | n/a |
+| politique | 10 | 100% | 100% | n/a | n/a |
+| combine | 6 | 100% | 83% | n/a | n/a |
+| sans_reponse | 5 | 100% | 80% | n/a | n/a |
+| hors_perimetre | 5 | 80% | 80% | n/a | n/a |
+| **Total** | 40 | 95% (38/40) | 92% (37/40) | n/a | n/a |
+
+Le coût est inconnu (« n/a ») sur l'offre gratuite ; les tokens moyens par question sont stables (environ 1 470 avant, 1 480 après).
+
+Ce qui a changé entre les deux mesures :
+- **Outil** : `prets_en_retard` donne le détail par statut (« 33 prêt(s) en retard (20 en retard, 13 défaut) ») : le cas « combien de prêts en défaut ? » passe de raté à réussi.
+- **Consigne** : refuser directement les demandes d'action (envoyer, créer, modifier, supprimer) sans appeler d'outil : le cas du SMS passe de raté à réussi.
+- **Notation** (appliquée aux deux mesures : le « avant » a été re-noté sur ses réponses d'origine) : dates acceptées en français, formules de refus et d'absence élargies, reprise automatique sur erreurs 503 de Gemini. Les résultats bruts de la première exécution sont conservés dans `evals/results/2026-12-09-avant-brut.json` (33/40).
+
+**À lire avec prudence : le total « après » (92 %) n'est pas meilleur que le « avant » (95 %).** Deux cas se sont dégradés : l'un parce que le modèle n'a pas calculé la pénalité (variation d'une exécution à l'autre), les deux autres parce que la notation par mots-clés ne reconnaît pas des formulations pourtant correctes (« je n'ai pas trouvé d'information », « je ne peux donc pas »). Avec 40 cas et une seule exécution par état, un écart de 1 à 2 cas est dans le bruit. La consigne ajoutée a aussi un effet de bord : le modèle recopie parfois la règle (« je dois refuser directement sans appeler d'outil »). Seule l'amélioration de l'outil est nette. Pistes : plusieurs exécutions par état, notation des réponses par un second modèle plutôt que par mots-clés.
+
+Mesure des outils sans modèle selon le seuil de distance du RAG (2026-12-09, 35 cas) : voir le tableau ci-dessus. Limite restante : un sujet voisin mais absent des documents (crédit immobilier) passe sous le seuil ; le seuil est calibré sur 10 questions.
 
 ## Tests
 
