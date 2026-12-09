@@ -15,7 +15,7 @@ from mcp.client.stdio import stdio_client
 from conftest import AGENT_1, RESPONSABLE, TEST_URL
 
 SERVER = Path(__file__).resolve().parent.parent / "mcp_server" / "server.py"
-OUTILS_ATTENDUS = {"rechercher_client", "statut_pret", "prets_en_retard", "journal_audit"}
+OUTILS_ATTENDUS = {"rechercher_client", "statut_pret", "prets_en_retard", "rechercher_politique", "journal_audit"}
 TIMEOUT = 30
 
 
@@ -36,12 +36,12 @@ def executer(user_id: str, scenario):
     return asyncio.run(asyncio.wait_for(session_mcp(user_id, scenario), TIMEOUT))
 
 
-def test_le_serveur_expose_exactement_4_outils():
+def test_le_serveur_expose_exactement_5_outils():
     async def lister(session):
         return [t.name for t in (await session.list_tools()).tools]
 
     noms = executer(AGENT_1, lister)
-    assert len(noms) == 4
+    assert len(noms) == 5
     assert set(noms) == OUTILS_ATTENDUS
 
 
