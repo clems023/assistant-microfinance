@@ -8,9 +8,10 @@ Assistant IA connecte a des donnees de microfinance via un serveur MCP, avec per
 - Installer : `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
 - Generer les donnees : `python data/generate.py` (ajouter `--dry-run` pour tester sans base)
 - Acceder a la base : `docker exec -it microfinance-db psql -U microfinance`
-- Serveur MCP (stdio) : `MCP_USER_ID=3 python mcp_server/server.py` (ids : 1-2 agent_terrain, 3 responsable, 4 auditeur ; base sur le port 5433, surchargeable via `DATABASE_URL`)
+- Service d'embeddings (RAG) : `docker compose up -d --build embeddings` (1er lancement : build + modele multilingual-e5-large ~2 Go, plusieurs minutes) ; ingestion des politiques : `python data/embed_policies.py [--dry-run]` (decoupe `docs/politiques/*.md`, remplit `policy_chunks`, idempotent)
+- Serveur MCP (stdio) : `MCP_USER_ID=3 python mcp_server/server.py` (ids : 1-2 agent_terrain, 3 responsable, 4 auditeur ; base sur le port 5433, surchargeable via `DATABASE_URL`) ; outils : `rechercher_client` (nom -> client + numeros/statuts de ses 3 derniers prets), `statut_pret` (detail d'un pret par numero), `prets_en_retard` (total + 10 plus anciens), `rechercher_politique` (3 passages max, 400 car., seuil de distance cosinus `SEUIL_DISTANCE`, 0.17 par defaut), `journal_audit` (auditeur seul)
 - Demo des roles (via MCP, base de dev) : `python scripts/demo_roles.py` ; captures pour le README : `pip install -r requirements-dev.txt && python scripts/make_screenshots.py`
-- Evals de l'assistant (10 cas dans `evals/cases.json`, base de dev, role responsable) : `python evals/run_evals.py --dry-run` valide les cas sans LLM ; `pip install -r requirements-dev.txt && ANTHROPIC_API_KEY=... python evals/run_evals.py` affiche le score x/10 et les cas rates (`--modele` pour changer de modele)
+- Evals de l'assistant (40 cas dans `evals/cases.json` : 14 portefeuille, 10 politique, 6 combine, 5 sans_reponse, 5 hors_perimetre ; base de dev, role responsable) : `python evals/run_evals.py --dry-run` valide les cas sans LLM (reponses attendues calculees par SQL ou verifiees dans `docs/politiques/`) ; `pip install -r requirements-dev.txt && ANTHROPIC_API_KEY=... python evals/run_evals.py --etiquette avant|apres` ecrit `evals/results/<date>-<etiquette>.json` (outil, reponse, justesse, tokens, cout, temps par cas) et affiche un tableau par categorie ; `python evals/run_evals.py --comparer <avant.json> <apres.json>` produit le tableau markdown avant/apres (`--modele` pour changer de modele)
 - Tests : `source .venv/bin/activate && python -m pytest` (la base Docker doit tourner sur le port 5433 ; les tests creent puis suppriment une base `microfinance_test`, la base de dev n'est pas touchee)
 
 ## Regles du projet
@@ -21,5 +22,9 @@ Assistant IA connecte a des donnees de microfinance via un serveur MCP, avec per
 - Les permissions par role (agent_terrain, responsable, auditeur) sont verifiees cote serveur, jamais dans le prompt (matrice `PERMISSIONS` dans `mcp_server/server.py`)
 
 ## Pieges
+- Le RAG exige le service `embeddings` (Docker) : sans lui, `rechercher_politique` repond « Recherche indisponible ». Le modele e5 n'est pas installable en local sur cette machine (Mac Intel, Python 3.15 : pas de wheel torch/onnxruntime, Homebrew sans binaires) d'ou le conteneur Python 3.12
+- Les vecteurs e5 sont tres rapproches (pertinent 0.10-0.16, hors-sujet > 0.19) : le seuil `SEUIL_DISTANCE` doit se regler avec les evals, et ne separe pas un sujet voisin mais absent des documents (c'est au modele de conclure)
+- Les `doit_contenir` des cas de politique sont verifies contre `docs/politiques/` par `--dry-run` : si un document change, relancer `embed_policies.py` ET `--dry-run`
+- Prets « en_cours » sans echeance impayee dans les donnees synthetiques (ex. pret 30) : choisir les cas d'eval avec une requete SQL, pas au hasard
 - `db/schema.sql` n'est applique qu'a la premiere creation du volume Docker : apres une modification du schema, utiliser la commande de reinitialisation
 - La dimension de `policy_chunks.embedding` (1024) doit correspondre au modele d'embeddings choisi

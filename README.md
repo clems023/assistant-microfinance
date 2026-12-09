@@ -25,12 +25,12 @@ MCP_USER_ID=3 python mcp_server/server.py
 
 ### Permissions
 
-| Outil | agent_terrain | responsable | auditeur |
-|---|---|---|---|
-| `rechercher_client(nom)` | clients ayant un de ses prets | tout | tout |
-| `statut_pret(loan_id)` | ses prets (sinon « Prêt introuvable. ») | tout | tout |
-| `prets_en_retard()` | ses prets | tout | tout |
-| `journal_audit(limite)` | refuse | refuse | oui |
+| Outil                    | agent_terrain                           | responsable | auditeur |
+| ------------------------ | --------------------------------------- | ----------- | -------- |
+| `rechercher_client(nom)` | clients ayant un de ses prets           | tout        | tout     |
+| `statut_pret(loan_id)`   | ses prets (sinon « Prêt introuvable. ») | tout        | tout     |
+| `prets_en_retard()`      | ses prets                               | tout        | tout     |
+| `journal_audit(limite)`  | refuse                                  | refuse      | oui      |
 
 Chaque appel, y compris refuse ou en erreur, ajoute une ligne dans `audit_log`.
 
