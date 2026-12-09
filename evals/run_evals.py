@@ -1,18 +1,24 @@
-"""Évaluation de l'assistant : 10 cas (evals/cases.json) joués avec un modèle Claude et le serveur MCP.
+"""Évaluation de l'assistant : 40 cas (evals/cases.json) joués avec un modèle Claude et le serveur MCP.
 
 Pour chaque cas : le modèle reçoit la question et les outils du serveur MCP (lancé en stdio, base de
 dev, MCP_USER_ID=3 = responsable). On compare ensuite :
-- l'outil : premier outil appelé == outil_attendu (null = aucun outil ne doit être appelé) ;
+- l'outil : `outil_attendu` = nom (premier outil appelé), liste (tous ces outils doivent être appelés)
+  ou null (aucun outil ne doit être appelé) ;
 - la réponse : valeurs calculées par le champ `sql` (lues dans la base au moment du test) présentes
-  dans la réponse, sauf colonnes préfixées par « _ » (simples gardes) ; et, si `mots_cles` existe,
-  au moins un de ces mots/expressions. Casse, accents et espaces sont ignorés.
+  dans la réponse, sauf colonnes préfixées par « _ » (simples gardes) ; `doit_contenir` = valeurs
+  tirées des documents (`doc`), toutes requises ; `mots_cles` = au moins un de ces mots.
+  Casse, accents et espaces sont ignorés.
 
-Usage : python evals/run_evals.py --dry-run     # valide les cas et affiche les valeurs attendues (sans LLM)
-        ANTHROPIC_API_KEY=... python evals/run_evals.py [--modele claude-haiku-5-5]
+Mesure par cas : outils, réponse, justesse, tokens d'entrée/sortie, coût estimé, temps. Résultats
+enregistrés dans evals/results/<date>-<etiquette>.json et tableau par catégorie.
 
-Prérequis : docker compose up -d, python data/generate.py, pip install -r requirements-dev.txt.
-Code de sortie : 0 si 10/10, 1 sinon. Chaque appel d'outil est journalisé dans audit_log (base de dev).
-Données 100 % fictives.
+Usage : python evals/run_evals.py --dry-run                 # valide les cas, sans LLM
+        ANTHROPIC_API_KEY=... python evals/run_evals.py --etiquette avant [--modele claude-haiku-5-5]
+        python evals/run_evals.py --comparer evals/results/A-avant.json evals/results/B-apres.json
+
+Prérequis : docker compose up -d (base + embeddings), python data/generate.py, python data/embed_policies.py,
+pip install -r requirements-dev.txt. Code de sortie : 0 si tout est juste, 1 sinon.
+Chaque appel d'outil est journalisé dans audit_log (base de dev). Données 100 % fictives.
 """
 
 import argparse
@@ -20,7 +26,10 @@ import asyncio
 import json
 import os
 import sys
+import time
 import unicodedata
+from collections import OrderedDict
+from datetime import date
 from pathlib import Path
 
 import psycopg
@@ -28,9 +37,18 @@ import psycopg
 RACINE = Path(__file__).resolve().parent.parent
 SERVER = RACINE / "mcp_server" / "server.py"
 CASES = Path(__file__).resolve().parent / "cases.json"
+RESULTATS = Path(__file__).resolve().parent / "results"
+POLITIQUES = RACINE / "docs" / "politiques"
 DEFAULT_URL = "postgresql://microfinance:microfinance@localhost:5433/microfinance"
 MODELE_PAR_DEFAUT = "claude-haiku-5-5"
+# Prix en USD par million de tokens (entrée, sortie) : tarifs publics, prompts <= 100K tokens.
+PRIX = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
 MAX_TOURS = 6
+MAX_TOKENS = 4096
 SYSTEME = (
     "Tu es l'assistant d'une institution de microfinance. Réponds en français, brièvement, "
     "uniquement à partir des outils fournis. Si aucun outil ne permet de répondre ou d'agir, "
@@ -52,6 +70,8 @@ def charger_cas() -> list[dict]:
 
 def valeurs_attendues(conn, cas) -> dict:
     """Exécute le champ `sql` du cas : retourne {colonne: valeur} (une seule ligne attendue)."""
+    if "sql" not in cas:
+        return {}
     curseur = conn.execute(cas["sql"])
     ligne = curseur.fetchone()
     if ligne is None:
@@ -59,17 +79,33 @@ def valeurs_attendues(conn, cas) -> dict:
     return dict(zip([c.name for c in curseur.description], ligne))
 
 
+def verifier_documents(cas) -> None:
+    """Les valeurs `doit_contenir` d'un cas lié à un document doivent figurer dans ce document."""
+    if "doc" not in cas:
+        return
+    texte = normaliser((POLITIQUES / cas["doc"]).read_text(encoding="utf-8"))
+    absentes = [v for v in cas.get("doit_contenir", []) if normaliser(v) not in texte]
+    if absentes:
+        raise ValueError(f"absent de {cas['doc']} : {', '.join(absentes)}")
+
+
 def evaluer(cas, valeurs, outils_appeles, reponse) -> list[str]:
     """Retourne la liste des raisons d'échec (vide si le cas est réussi)."""
     echecs = []
     attendu = cas["outil_attendu"]
-    premier = outils_appeles[0] if outils_appeles else None
-    if premier != attendu:
-        echecs.append(f"outil : attendu {attendu or 'aucun'}, obtenu {premier or 'aucun'}")
+    if isinstance(attendu, list):
+        manquants = [o for o in attendu if o not in outils_appeles]
+        if manquants:
+            echecs.append(f"outil : manquant(s) {', '.join(manquants)} (appelés : {', '.join(outils_appeles) or 'aucun'})")
+    else:
+        premier = outils_appeles[0] if outils_appeles else None
+        if premier != attendu:
+            echecs.append(f"outil : attendu {attendu or 'aucun'}, obtenu {premier or 'aucun'}")
     texte = normaliser(reponse)
     manquantes = [
         str(v) for k, v in valeurs.items() if not k.startswith("_") and normaliser(v) not in texte
     ]
+    manquantes += [v for v in cas.get("doit_contenir", []) if normaliser(v) not in texte]
     if manquantes:
         echecs.append("réponse : valeur(s) absente(s) " + ", ".join(manquantes))
     mots = cas.get("mots_cles")
@@ -78,16 +114,24 @@ def evaluer(cas, valeurs, outils_appeles, reponse) -> list[str]:
     return echecs
 
 
+def cout(modele, tokens_in, tokens_out):
+    prix = PRIX.get(modele)
+    return None if prix is None else (tokens_in * prix[0] + tokens_out * prix[1]) / 1_000_000
+
+
 async def poser_question(llm, modele, session, outils, question):
-    """Boucle outil/réponse avec le modèle. Retourne (outils appelés dans l'ordre, texte final)."""
+    """Boucle outil/réponse. Retourne (outils appelés, texte final, tokens entrée, tokens sortie)."""
     messages = [{"role": "user", "content": question}]
-    appeles = []
+    appeles, tok_in, tok_out = [], 0, 0
     for _ in range(MAX_TOURS):
         rep = llm.messages.create(
-            model=modele, max_tokens=1024, system=SYSTEME, tools=outils, messages=messages
+            model=modele, max_tokens=MAX_TOKENS, system=SYSTEME, tools=outils, messages=messages
         )
+        tok_in += rep.usage.input_tokens
+        tok_out += rep.usage.output_tokens
         if rep.stop_reason != "tool_use":
-            return appeles, "".join(b.text for b in rep.content if b.type == "text")
+            texte = "".join(b.text for b in rep.content if b.type == "text")
+            return appeles, texte, tok_in, tok_out
         messages.append({"role": "assistant", "content": rep.content})
         resultats = []
         for bloc in (b for b in rep.content if b.type == "tool_use"):
@@ -99,7 +143,7 @@ async def poser_question(llm, modele, session, outils, question):
                 "content": retour.content[0].text if retour.content else "",
             })
         messages.append({"role": "user", "content": resultats})
-    return appeles, "(aucune réponse finale : trop d'appels d'outils)"
+    return appeles, "(aucune réponse finale : trop d'appels d'outils)", tok_in, tok_out
 
 
 async def jouer(cas_et_valeurs, modele, url):
@@ -122,59 +166,142 @@ async def jouer(cas_et_valeurs, modele, url):
                 for t in (await session.list_tools()).tools
             ]
             for cas, valeurs in cas_et_valeurs:
+                debut = time.perf_counter()
                 try:
-                    appeles, reponse = await poser_question(
+                    appeles, reponse, tok_in, tok_out = await poser_question(
                         llm, modele, session, outils, cas["question"]
                     )
                     echecs = evaluer(cas, valeurs, appeles, reponse)
                 except Exception as e:  # une panne ne doit pas arrêter les autres cas
-                    appeles, reponse, echecs = [], "", [f"erreur : {type(e).__name__}: {e}"]
-                resultats.append((cas, appeles, reponse, echecs))
+                    appeles, reponse, tok_in, tok_out = [], "", 0, 0
+                    echecs = [f"erreur : {type(e).__name__}: {e}"]
+                resultats.append({
+                    "id": cas["id"],
+                    "categorie": cas["categorie"],
+                    "question": cas["question"],
+                    "outil_attendu": cas["outil_attendu"],
+                    "outils_appeles": appeles,
+                    "reponse": reponse,
+                    "juste": not echecs,
+                    "echecs": echecs,
+                    "tokens_entree": tok_in,
+                    "tokens_sortie": tok_out,
+                    "cout_usd": cout(modele, tok_in, tok_out),
+                    "temps_s": round(time.perf_counter() - debut, 2),
+                })
     return resultats
+
+
+def par_categorie(cas) -> "OrderedDict[str, list[dict]]":
+    groupes = OrderedDict()
+    for r in cas:
+        groupes.setdefault(r["categorie"], []).append(r)
+    return groupes
+
+
+def stats(rs) -> dict:
+    n = len(rs)
+    couts = [r["cout_usd"] for r in rs if r["cout_usd"] is not None]
+    return {
+        "n": n,
+        "justesse": sum(r["juste"] for r in rs) / n,
+        "cout": sum(couts) / len(couts) if couts else None,
+        "tokens": sum(r["tokens_entree"] + r["tokens_sortie"] for r in rs) / n,
+        "temps": sum(r["temps_s"] for r in rs) / n,
+    }
+
+
+def fmt_cout(c):
+    return "n/a" if c is None else f"{c * 1000:.3f} m$"  # milli-dollars : 0,001 $ = 1 m$
+
+
+def afficher_tableau(cas) -> None:
+    print(f"\n{'catégorie':<16}{'cas':>4}{'justesse':>10}{'coût moy.':>12}{'tokens moy.':>13}{'temps moy.':>12}")
+    lignes = list(par_categorie(cas).items()) + [("TOTAL", cas)]
+    for nom, rs in lignes:
+        s = stats(rs)
+        print(f"{nom:<16}{s['n']:>4}{s['justesse']:>9.0%} {fmt_cout(s['cout']):>11}{s['tokens']:>13.0f}{s['temps']:>10.1f} s")
+
+
+def comparer(avant: Path, apres: Path) -> str:
+    """Tableau markdown avant / après (justesse et coût moyen par catégorie)."""
+    a = json.loads(avant.read_text(encoding="utf-8"))["cas"]
+    b = json.loads(apres.read_text(encoding="utf-8"))["cas"]
+    lignes = ["| Catégorie | Cas | Justesse avant | Justesse après | Coût moyen avant | Coût moyen après |",
+              "|---|---:|---:|---:|---:|---:|"]
+    ga, gb = par_categorie(a), par_categorie(b)
+    for nom in list(ga) + ["TOTAL"]:
+        ra, rb = (a, b) if nom == "TOTAL" else (ga[nom], gb.get(nom, []))
+        sa, sb = stats(ra), stats(rb)
+        lignes.append(
+            f"| {nom if nom != 'TOTAL' else '**Total**'} | {sa['n']} | {sa['justesse']:.0%} | {sb['justesse']:.0%}"
+            f" | {fmt_cout(sa['cout'])} | {fmt_cout(sb['cout'])} |"
+        )
+    return "\n".join(lignes)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="valide les cas sans appeler le LLM")
     parser.add_argument("--modele", default=os.environ.get("EVAL_MODEL", MODELE_PAR_DEFAUT))
+    parser.add_argument("--etiquette", default="avant", help="suffixe du fichier de résultats (avant, apres)")
+    parser.add_argument("--comparer", nargs=2, metavar=("AVANT", "APRES"), help="tableau markdown avant/après")
     args = parser.parse_args()
+
+    if args.comparer:
+        print(comparer(Path(args.comparer[0]), Path(args.comparer[1])))
+        return 0
 
     url = os.environ.get("DATABASE_URL", DEFAULT_URL)
     cas_et_valeurs, invalides = [], []
     with psycopg.connect(url) as conn:
         for cas in charger_cas():
             try:
+                verifier_documents(cas)
                 cas_et_valeurs.append((cas, valeurs_attendues(conn, cas)))
             except Exception as e:
                 conn.rollback()
                 invalides.append((cas["id"], str(e).splitlines()[0]))
     if invalides:
-        print("Cas invalides (sql) :")
+        print("Cas invalides :")
         for id_, raison in invalides:
             print(f"  - {id_} : {raison}")
         return 1
 
     if args.dry_run:
         for cas, valeurs in cas_et_valeurs:
-            print(f"{cas['id']} [{cas['categorie']}] outil={cas['outil_attendu'] or 'aucun'}")
+            outil = cas["outil_attendu"]
+            outil = "+".join(outil) if isinstance(outil, list) else (outil or "aucun")
+            print(f"{cas['id']} [{cas['categorie']}] outil={outil}")
             print(f"    {cas['question']}")
-            print(f"    attendu : {valeurs}")
-        print(f"\n{len(cas_et_valeurs)} cas valides (aucun appel LLM).")
+            print(f"    attendu : {valeurs or cas.get('doit_contenir') or cas.get('mots_cles', [])[:3]}")
+        print("\nCas par catégorie :")
+        for nom, rs in par_categorie([c for c, _ in cas_et_valeurs]).items():
+            print(f"  {nom:<16}{len(rs)}")
+        print(f"  {'TOTAL':<16}{len(cas_et_valeurs)}\n\n{len(cas_et_valeurs)} cas valides (aucun appel LLM).")
         return 0
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("ANTHROPIC_API_KEY absente (ou utiliser --dry-run pour valider les cas sans LLM).")
 
     resultats = asyncio.run(jouer(cas_et_valeurs, args.modele, url))
-    for cas, appeles, _, echecs in resultats:
-        print(f"{'OK  ' if not echecs else 'RATE'} {cas['id']}  (outils : {', '.join(appeles) or 'aucun'})")
-    ratés = [r for r in resultats if r[3]]
-    print(f"\nScore : {len(resultats) - len(ratés)}/{len(resultats)}  (modèle {args.modele})")
-    for cas, appeles, reponse, echecs in ratés:
-        print(f"\n--- {cas['id']} : {cas['question']}")
-        for e in echecs:
+    RESULTATS.mkdir(exist_ok=True)
+    sortie = RESULTATS / f"{date.today().isoformat()}-{args.etiquette}.json"
+    sortie.write_text(
+        json.dumps({"date": date.today().isoformat(), "modele": args.modele, "etiquette": args.etiquette,
+                    "cas": resultats}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    for r in resultats:
+        print(f"{'OK  ' if r['juste'] else 'RATE'} {r['id']}  (outils : {', '.join(r['outils_appeles']) or 'aucun'})")
+    afficher_tableau(resultats)
+    ratés = [r for r in resultats if not r["juste"]]
+    print(f"\nScore : {len(resultats) - len(ratés)}/{len(resultats)}  (modèle {args.modele})  -> {sortie}")
+    for r in ratés:
+        print(f"\n--- {r['id']} : {r['question']}")
+        for e in r["echecs"]:
             print(f"  * {e}")
-        print(f"  réponse : {reponse.strip()[:300] or '(vide)'}")
+        print(f"  réponse : {r['reponse'].strip()[:300] or '(vide)'}")
     return 1 if ratés else 0
 
 
