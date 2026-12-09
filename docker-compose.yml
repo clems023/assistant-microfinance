@@ -19,5 +19,14 @@ services:
       timeout: 3s
       retries: 10
 
+  embeddings:
+    build: ./docker/embeddings
+    container_name: microfinance-embeddings
+    ports:
+      - "127.0.0.1:8099:8099"
+    volumes:
+      - models:/models   # cache du modele (~2 Go) : telecharge une seule fois
+
 volumes:
   pgdata:
+  models:

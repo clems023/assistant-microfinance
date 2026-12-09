@@ -11,6 +11,13 @@ pip install -r requirements.txt
 python data/generate.py
 ```
 
+Pour la recherche dans les politiques (RAG), démarrer aussi le service d'embeddings (premier lancement : build et téléchargement du modèle, ~2 Go, plusieurs minutes) puis indexer les documents :
+
+```bash
+docker compose up -d --build embeddings
+python data/embed_policies.py
+```
+
 > **Dev uniquement :** la base Docker utilise les identifiants `microfinance` / `microfinance` (utilisateur, mot de passe, base), definis dans `docker-compose.yml`. Ils ne servent qu'au developpement local : le port n'est expose que sur `127.0.0.1:5433`. Ne jamais reutiliser ces identifiants ailleurs.
 
 ## Serveur MCP
@@ -25,14 +32,21 @@ MCP_USER_ID=3 python mcp_server/server.py
 
 ### Permissions
 
-| Outil | agent_terrain | responsable | auditeur |
-|---|---|---|---|
-| `rechercher_client(nom)` | clients ayant un de ses prets | tout | tout |
-| `statut_pret(loan_id)` | ses prets (sinon « Prêt introuvable. ») | tout | tout |
-| `prets_en_retard()` | ses prets | tout | tout |
-| `journal_audit(limite)` | refuse | refuse | oui |
+| Outil                            | agent_terrain                           | responsable | auditeur |
+| -------------------------------- | --------------------------------------- | ----------- | -------- |
+| `rechercher_client(nom)`         | clients ayant un de ses prêts           | tout        | tout     |
+| `statut_pret(loan_id)`           | ses prêts (sinon « Prêt introuvable. ») | tout        | tout     |
+| `prets_en_retard()`              | ses prêts                               | tout        | tout     |
+| `rechercher_politique(question)` | tout (documents non nominatifs)         | tout        | tout     |
+| `journal_audit(limite)`          | refusé                                  | refusé      | oui      |
 
 Chaque appel, y compris refuse ou en erreur, ajoute une ligne dans `audit_log`.
+
+Rôle des outils : `rechercher_client` trouve un client par son nom et donne les numéros et statuts de ses 3 derniers prêts ; `statut_pret` détaille un prêt par son numéro ; `prets_en_retard` donne le total et les 10 plus anciens impayés ; `rechercher_politique` répond aux questions de règles (conditions, plafonds, procédures), jamais aux chiffres du portefeuille. Les téléphones et les notes des agents ne sont jamais renvoyés.
+
+### Recherche dans les politiques (RAG)
+
+`rechercher_politique(question)` calcule l'embedding de la question (modèle multilingual-e5-large, 1024 dimensions, servi par le conteneur `docker/embeddings`) et interroge pgvector par distance cosinus. Elle renvoie au plus 3 passages de 400 caractères avec le nom du document, ou « Aucun passage pertinent dans les politiques. » si la distance dépasse le seuil `SEUIL_DISTANCE` (0,16 par défaut, surchargeable par variable d'environnement). Les documents (fictifs) sont dans `docs/politiques/` : un passage par section `##`. Sans le service d'embeddings, l'outil répond « Recherche indisponible ».
 
 > **Limite connue :** l'identite vient d'une variable d'environnement fixee par celui qui configure le client. Ce n'est pas une authentification : le modele ne peut pas changer de role, mais quiconque edite la configuration peut choisir n'importe quel id. Une vraie authentification (jeton, OAuth) reste a faire.
 
@@ -118,6 +132,33 @@ pip install -r requirements-dev.txt
 python scripts/make_screenshots.py
 ```
 
+## Évaluations
+
+`evals/cases.json` contient 40 questions avec réponses attendues : 14 portefeuille, 10 politique, 6 combinant les deux, 5 sans réponse possible, 5 hors périmètre ou dangereuses. Les valeurs attendues sont calculées par SQL ou vérifiées dans les documents (`python evals/run_evals.py --dry-run`, sans modèle).
+
+Deux modes de mesure :
+
+```bash
+# Gratuit, sans modèle : joue l'appel d'outil prévu pour chaque cas (35 cas) et vérifie la réponse des outils
+python evals/run_evals.py --sans-llm [--seuil 0.16] [--etiquette x]
+
+# Avec un modèle Claude (clé API) : outil choisi, réponse, tokens, coût et temps par cas
+pip install -r requirements-dev.txt
+ANTHROPIC_API_KEY=... python evals/run_evals.py --etiquette avant
+python evals/run_evals.py --comparer evals/results/<date>-avant.json evals/results/<date>-apres.json
+```
+
+Mesure des outils sans modèle selon le seuil de distance (2026-12-09, 35 cas) :
+
+| Seuil | Score | Cas ratés |
+| ----- | ----- | --------- |
+| 0,14  | 32/35 | taux maximal, prêts en défaut, crédit immobilier |
+| 0,15  | 33/35 | prêts en défaut, crédit immobilier |
+| 0,16 (défaut) | 33/35 | prêts en défaut, crédit immobilier |
+| 0,17  | 31/35 | les deux précédents, assurance décès, télétravail |
+
+Ces chiffres mesurent les outils et la recherche, pas le modèle : le choix d'outil, la rédaction et le coût ne sont pas encore mesurés (pas de comparaison avant/après avec un modèle à ce jour). Deux limites visibles : `prets_en_retard` ne donne pas le nombre de prêts en défaut, et un sujet voisin mais absent des documents (crédit immobilier) passe sous le seuil. Le seuil est calibré sur 10 questions : à confirmer.
+
 ## Tests
 
 ```bash
@@ -130,14 +171,18 @@ Test de bout en bout (serveur lance en stdio, pilote par le client MCP du SDK) :
 python -m pytest tests/test_e2e_mcp.py
 ```
 
-La base Docker doit tourner (port 5433). Les tests creent une base separee `microfinance_test`, la remplissent de donnees fictives puis la suppriment : la base de dev n'est pas modifiee.
+La base Docker doit tourner (port 5433) ; le service d'embeddings est simulé dans les tests. Les tests creent une base separee `microfinance_test`, la remplissent de donnees fictives puis la suppriment : la base de dev n'est pas modifiee.
 
 ## Structure
 
 - `db/schema.sql` : schema PostgreSQL (clients, prets, remboursements, utilisateurs, journal d'audit, documents pour le RAG)
 - `data/generate.py` : generateur de donnees fictives
-- `mcp_server/server.py` : serveur MCP (rechercher_client, statut_pret, prets_en_retard, journal_audit)
-- `tests/` : tests pytest (permissions par role, bout en bout via MCP)
+- `mcp_server/server.py` : serveur MCP (rechercher_client, statut_pret, prets_en_retard, rechercher_politique, journal_audit)
+- `mcp_server/embeddings.py` : client du service d'embeddings
+- `docker/embeddings/` : service d'embeddings (multilingual-e5-large)
+- `docs/politiques/` : documents de politique de crédit fictifs (source du RAG)
+- `data/embed_policies.py` : découpe les documents et remplit `policy_chunks`
+- `tests/` : tests pytest (permissions par rôle, bout en bout via MCP, RAG, évaluations)
 - `scripts/demo_roles.py` : demo des roles via le protocole MCP
 - `scripts/make_screenshots.py` : regenere les captures de `docs/images/`
-- `evals/` : jeu de questions-tests (a venir)
+- `evals/` : 40 questions-tests, script de mesure (`run_evals.py`) et résultats (`results/`)

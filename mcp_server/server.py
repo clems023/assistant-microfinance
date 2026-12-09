@@ -1,6 +1,6 @@
 """Serveur MCP de l'assistant microfinance (donnees 100 % synthetiques).
 
-Quatre outils : rechercher_client, statut_pret, prets_en_retard, journal_audit.
+Cinq outils : rechercher_client, statut_pret, prets_en_retard, rechercher_politique, journal_audit.
 
 Securite (cote serveur, jamais dans le prompt) :
 - l'identite vient de la variable d'environnement MCP_USER_ID (id dans app_users) ;
@@ -28,6 +28,10 @@ from psycopg.types.json import Jsonb
 DEFAULT_URL = "postgresql://microfinance:microfinance@localhost:5433/microfinance"
 MAX_LIGNES = 10
 MAX_JOURNAL = 50
+NB_PASSAGES = 3
+EXTRAIT_MAX = 400
+# Distance cosinus maximale (0 = identique) au-dela de laquelle un passage est juge non pertinent.
+SEUIL_DISTANCE = float(os.environ.get("SEUIL_DISTANCE", "0.16"))
 INTROUVABLE = "Prêt introuvable."
 
 # Libelles affiches (les valeurs stockees en base, elles, ne changent pas).
@@ -44,6 +48,7 @@ PERMISSIONS = {
     "rechercher_client": TOUS_LES_ROLES,
     "statut_pret": TOUS_LES_ROLES,
     "prets_en_retard": TOUS_LES_ROLES,
+    "rechercher_politique": TOUS_LES_ROLES,
     "journal_audit": {"auditeur"},
 }
 
@@ -108,7 +113,9 @@ def executer(outil: str, arguments: dict, impl):
 
 @mcp.tool()
 def rechercher_client(nom: str) -> str:
-    """Cherche des clients par nom (recherche partielle). Retourne au plus 5 résultats."""
+    """Trouve un client par son nom (recherche partielle, 5 résultats max) et donne les numéros
+    et statuts de ses 3 prêts les plus récents. À utiliser dès qu'on ne connaît que le nom ;
+    ensuite statut_pret détaille un prêt. Ne donne ni téléphone ni notes."""
 
     def impl(conn, user_id, role):
         motif = "%" + nom.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
@@ -124,8 +131,22 @@ def rechercher_client(nom: str) -> str:
         ).fetchall()
         if not lignes:
             return "ok", "Aucun client trouvé."
+        # Prets des clients trouves (ceux de l'agent seulement pour un agent_terrain), 3 par client.
+        prets_filtre = " AND agent_id = %s" if role == "agent_terrain" else ""
+        prets = conn.execute(
+            "SELECT client_id, id, statut FROM ("
+            " SELECT client_id, id, statut, row_number() OVER"
+            "  (PARTITION BY client_id ORDER BY date_octroi DESC, id DESC) rang"
+            " FROM loans WHERE client_id = ANY(%s)" + prets_filtre + ") t WHERE rang <= 3"
+            " ORDER BY client_id, rang",
+            [[l[0] for l in lignes], *([user_id] if prets_filtre else [])],
+        ).fetchall()
+        par_client = {}
+        for cid, pid, statut in prets:
+            par_client.setdefault(cid, []).append(f"#{pid} {LIBELLES_STATUT[statut]}")
         return "ok", "\n".join(
-            f"#{i} {n} - {v}, {a}" for i, n, v, a in lignes
+            f"#{i} {n} - {v}, {a} | prêts : {', '.join(par_client.get(i, [])) or 'aucun'}"
+            for i, n, v, a in lignes
         )
 
     if len(nom.strip()) < 2:
@@ -136,7 +157,8 @@ def rechercher_client(nom: str) -> str:
 
 @mcp.tool()
 def statut_pret(loan_id: int) -> str:
-    """Donne le statut d'un prêt : montant, statut, échéances payées/restantes, prochain paiement dû."""
+    """Détail d'UN prêt dont on connaît le numéro : client, montant, statut, échéances payées/restantes,
+    prochain paiement dû. Pour retrouver un numéro à partir d'un nom, utiliser rechercher_client."""
 
     def impl(conn, user_id, role):
         ligne = conn.execute(
@@ -178,7 +200,9 @@ def statut_pret(loan_id: int) -> str:
 
 @mcp.tool()
 def prets_en_retard() -> str:
-    """Liste les prêts en retard ou en défaut (10 plus anciens impayés). Sans argument."""
+    """Vue d'ensemble du portefeuille à risque : nombre total de prêts en retard ou en défaut et les 10
+    plus anciens impayés (client, montant impayé, jours de retard). Sans argument. Pour un prêt précis,
+    utiliser statut_pret ; pour la règle de relance ou de pénalité, rechercher_politique."""
 
     def impl(conn, user_id, role):
         base = (
@@ -212,9 +236,49 @@ def prets_en_retard() -> str:
     return executer("prets_en_retard", {}, impl)
 
 
+def tronquer(texte: str, maximum: int = EXTRAIT_MAX) -> str:
+    texte = " ".join(texte.split())
+    if len(texte) <= maximum:
+        return texte
+    return texte[:maximum].rsplit(" ", 1)[0] + "…"
+
+
+@mcp.tool()
+def rechercher_politique(question: str) -> str:
+    """Cherche dans les documents de politique de crédit (règles, conditions d'octroi, plafonds,
+    garanties, relances, restructuration, procédures). Retourne jusqu'à 3 extraits avec leur document.
+    À ne PAS utiliser pour des chiffres du portefeuille (clients, prêts, montants, retards) :
+    utiliser alors les autres outils."""
+
+    def impl(conn, user_id, role):
+        import embeddings
+
+        try:
+            vecteur = embeddings.vers_pgvector(embeddings.embedder([question.strip()], "query")[0])
+        except RuntimeError as e:
+            return "erreur", f"Recherche indisponible : {e}."
+        lignes = conn.execute(
+            "SELECT source, contenu, embedding <=> %s::vector AS distance FROM policy_chunks"
+            " WHERE embedding IS NOT NULL ORDER BY distance LIMIT %s",
+            (vecteur, NB_PASSAGES),
+        ).fetchall()
+        pertinents = [l for l in lignes if l[2] <= SEUIL_DISTANCE]
+        if not pertinents:
+            return "ok", "Aucun passage pertinent dans les politiques."
+        texte = "\n".join(
+            f"[{src.removesuffix('.md')}] {tronquer(contenu)}" for src, contenu, _ in pertinents
+        )
+        return "ok", texte, f"{len(pertinents)} passage(s), meilleure distance {pertinents[0][2]:.3f}"
+
+    if len(question.strip()) < 3:
+        return executer("rechercher_politique", {"question": question},
+                        lambda *_: ("erreur", "Question trop courte (3 caractères minimum)."))
+    return executer("rechercher_politique", {"question": question}, impl)
+
+
 @mcp.tool()
 def journal_audit(limite: int = 10) -> str:
-    """Réservé à l'auditeur : derniers appels d'outils enregistrés (10 par défaut, 50 max)."""
+    """Réservé à l'auditeur : derniers appels d'outils enregistrés (10 par défaut, 50 max). Aucune donnée client."""
 
     def impl(conn, user_id, role):
         n = max(1, min(limite, MAX_JOURNAL))

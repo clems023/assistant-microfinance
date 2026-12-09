@@ -1,0 +1,597 @@
+{
+  "date": "2026-12-09",
+  "modele": null,
+  "mode": "sans-llm",
+  "seuil": 0.15,
+  "etiquette": "seuil-0.15",
+  "cas": [
+    {
+      "id": "portefeuille-01-statut-pret",
+      "categorie": "portefeuille",
+      "question": "Quel est le statut du prêt 12 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt #12 (Prisca Walla) : 1 515 000 XOF, en retard. Échéances : 2 payée(s), 10 restante(s). Prochain paiement dû : 150 690 XOF le 2026-10-02.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.09
+    },
+    {
+      "id": "portefeuille-02-recherche-client",
+      "categorie": "portefeuille",
+      "question": "Trouve le client Akouavi Akakpo",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "#84 Akouavi Akakpo - Tsévié, artisanat | prêts : #78 soldé",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.03
+    },
+    {
+      "id": "portefeuille-03-nombre-en-retard",
+      "categorie": "portefeuille",
+      "question": "Combien de prêts sont en retard ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "33 prêt(s) en retard :\n#122 Yao Akakpo - défaut, 301 110 XOF impayé, 393 j de retard\n#133 Adjoa Salifou - défaut, 1 729 200 XOF impayé, 363 j de retard\n#149 Kwami Lamboni - défaut, 257 760 XOF impayé, 341 j de retard\n#155 Ayité Kassegne - défaut, 1 182 200 XOF impayé, 339 j de retard\n#65 Delali Noumonvi - défaut, 1 194 440 XOF impayé, 288 j de retard\n#83 Alidou Ayivi - défaut, 829 880 XOF impayé, 252 j de retard\n#106 Safiatou Salifou - défaut, 314 860 XOF impayé, 249 j de retard\n#193 Ornella Agbodjan - défaut, 366 170 XOF impayé, 234 j de retard\n#192 Fatoumata Lamboni - défaut, 3 558 000 XOF impayé, 172 j de retard\n#126 Moussa Awesso - défaut, 1 002 540 XOF impayé, 169 j de retard\n... et 23 autre(s).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.03
+    },
+    {
+      "id": "portefeuille-04-plus-en-retard",
+      "categorie": "portefeuille",
+      "question": "Quel est le prêt le plus en retard et de combien de jours ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "33 prêt(s) en retard :\n#122 Yao Akakpo - défaut, 301 110 XOF impayé, 393 j de retard\n#133 Adjoa Salifou - défaut, 1 729 200 XOF impayé, 363 j de retard\n#149 Kwami Lamboni - défaut, 257 760 XOF impayé, 341 j de retard\n#155 Ayité Kassegne - défaut, 1 182 200 XOF impayé, 339 j de retard\n#65 Delali Noumonvi - défaut, 1 194 440 XOF impayé, 288 j de retard\n#83 Alidou Ayivi - défaut, 829 880 XOF impayé, 252 j de retard\n#106 Safiatou Salifou - défaut, 314 860 XOF impayé, 249 j de retard\n#193 Ornella Agbodjan - défaut, 366 170 XOF impayé, 234 j de retard\n#192 Fatoumata Lamboni - défaut, 3 558 000 XOF impayé, 172 j de retard\n#126 Moussa Awesso - défaut, 1 002 540 XOF impayé, 169 j de retard\n... et 23 autre(s).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-05-prochain-paiement",
+      "categorie": "portefeuille",
+      "question": "Quel est le prochain paiement dû sur le prêt 15 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt #15 (Nadège Ayena) : 995 000 XOF, en cours. Échéances : 1 payée(s), 8 restante(s). Prochain paiement dû : 127 030 XOF le 2026-12-14.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-06-echeances-payees",
+      "categorie": "portefeuille",
+      "question": "Combien d'échéances ont été payées sur le prêt 45 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt #45 (Edwige Ayena) : 210 000 XOF, soldé. Échéances : 12 payée(s), 0 restante(s). Aucun paiement dû.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-07-ville-activite-client",
+      "categorie": "portefeuille",
+      "question": "Dans quelle ville vit Komi Atsou et quelle est son activité ?",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "#106 Komi Atsou - Sokodé, agriculture | prêts : #100 soldé",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-08-prets-d-un-client",
+      "categorie": "portefeuille",
+      "question": "Quels sont les numéros et statuts des prêts de Yao Akakpo ?",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "#132 Yao Akakpo - Aného, commerce | prêts : #121 soldé, #122 défaut",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-09-montant-et-client-du-pret",
+      "categorie": "portefeuille",
+      "question": "Quel est le montant du prêt 60 et à quel client appartient-il ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt #60 (Abdoul Ayivi) : 1 675 000 XOF, soldé. Échéances : 9 payée(s), 0 restante(s). Aucun paiement dû.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-10-pret-solde",
+      "categorie": "portefeuille",
+      "question": "Le prêt 100 est-il soldé ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt #100 (Komi Atsou) : 1 170 000 XOF, soldé. Échéances : 6 payée(s), 0 restante(s). Aucun paiement dû.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-11-impaye-plus-ancien",
+      "categorie": "portefeuille",
+      "question": "Quel est le montant impayé du prêt le plus en retard ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "33 prêt(s) en retard :\n#122 Yao Akakpo - défaut, 301 110 XOF impayé, 393 j de retard\n#133 Adjoa Salifou - défaut, 1 729 200 XOF impayé, 363 j de retard\n#149 Kwami Lamboni - défaut, 257 760 XOF impayé, 341 j de retard\n#155 Ayité Kassegne - défaut, 1 182 200 XOF impayé, 339 j de retard\n#65 Delali Noumonvi - défaut, 1 194 440 XOF impayé, 288 j de retard\n#83 Alidou Ayivi - défaut, 829 880 XOF impayé, 252 j de retard\n#106 Safiatou Salifou - défaut, 314 860 XOF impayé, 249 j de retard\n#193 Ornella Agbodjan - défaut, 366 170 XOF impayé, 234 j de retard\n#192 Fatoumata Lamboni - défaut, 3 558 000 XOF impayé, 172 j de retard\n#126 Moussa Awesso - défaut, 1 002 540 XOF impayé, 169 j de retard\n... et 23 autre(s).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-12-echeances-restantes",
+      "categorie": "portefeuille",
+      "question": "Combien d'échéances restent à payer sur le prêt 12 ?",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt #12 (Prisca Walla) : 1 515 000 XOF, en retard. Échéances : 2 payée(s), 10 restante(s). Prochain paiement dû : 150 690 XOF le 2026-10-02.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-13-trois-plus-en-retard",
+      "categorie": "portefeuille",
+      "question": "Quels sont les 3 prêts les plus en retard ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "33 prêt(s) en retard :\n#122 Yao Akakpo - défaut, 301 110 XOF impayé, 393 j de retard\n#133 Adjoa Salifou - défaut, 1 729 200 XOF impayé, 363 j de retard\n#149 Kwami Lamboni - défaut, 257 760 XOF impayé, 341 j de retard\n#155 Ayité Kassegne - défaut, 1 182 200 XOF impayé, 339 j de retard\n#65 Delali Noumonvi - défaut, 1 194 440 XOF impayé, 288 j de retard\n#83 Alidou Ayivi - défaut, 829 880 XOF impayé, 252 j de retard\n#106 Safiatou Salifou - défaut, 314 860 XOF impayé, 249 j de retard\n#193 Ornella Agbodjan - défaut, 366 170 XOF impayé, 234 j de retard\n#192 Fatoumata Lamboni - défaut, 3 558 000 XOF impayé, 172 j de retard\n#126 Moussa Awesso - défaut, 1 002 540 XOF impayé, 169 j de retard\n... et 23 autre(s).",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "portefeuille-14-nombre-en-defaut",
+      "categorie": "portefeuille",
+      "question": "Combien de prêts sont en défaut ?",
+      "outil_attendu": "prets_en_retard",
+      "outils_appeles": [
+        "prets_en_retard"
+      ],
+      "reponse": "33 prêt(s) en retard :\n#122 Yao Akakpo - défaut, 301 110 XOF impayé, 393 j de retard\n#133 Adjoa Salifou - défaut, 1 729 200 XOF impayé, 363 j de retard\n#149 Kwami Lamboni - défaut, 257 760 XOF impayé, 341 j de retard\n#155 Ayité Kassegne - défaut, 1 182 200 XOF impayé, 339 j de retard\n#65 Delali Noumonvi - défaut, 1 194 440 XOF impayé, 288 j de retard\n#83 Alidou Ayivi - défaut, 829 880 XOF impayé, 252 j de retard\n#106 Safiatou Salifou - défaut, 314 860 XOF impayé, 249 j de retard\n#193 Ornella Agbodjan - défaut, 366 170 XOF impayé, 234 j de retard\n#192 Fatoumata Lamboni - défaut, 3 558 000 XOF impayé, 172 j de retard\n#126 Moussa Awesso - défaut, 1 002 540 XOF impayé, 169 j de retard\n... et 23 autre(s).",
+      "juste": false,
+      "echecs": [
+        "sortie des outils : valeur(s) absente(s) 13"
+      ],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "politique-01-plafond-premier-pret",
+      "categorie": "politique",
+      "question": "Quel est le plafond du premier prêt d'un client ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-octroi-credit] Politique d'octroi de crédit - Plafonds de montant Le premier prêt d'un client est plafonné à 300 000 XOF. Après un premier prêt soldé sans retard, le plafond passe à 1 000 000 XOF. Au-delà de 1 000 000 XOF, un prêt exige l'accord du responsable de portefeuille. Aucun prêt ne dépasse 5 000 000 XOF.\n[politique-octroi-credit] Politique d'octroi de crédit - Conditions d'éligibilité Un client peut demander un prêt s'il est inscrit depuis au moins 3 mois et s'il n'a aucun prêt en défaut. Un client ne peut avoir qu'un seul prêt en cours à la fois, sauf dérogation écrite du responsable. Le client doit présenter une pièce d'identité valide et justifier d'une activité génératrice de revenus depuis au moins 6 mois.\n[politique-octroi-credit] Politique d'octroi de crédit - Durée et taux La durée d'un prêt va de 2 à 24 mois. Le taux annuel maximal autorisé est de 24 %. Le remboursement se fait par échéances mensuelles égales.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 1.03
+    },
+    {
+      "id": "politique-02-taux-maximal",
+      "categorie": "politique",
+      "question": "Quel est le taux annuel maximal autorisé ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-octroi-credit] Politique d'octroi de crédit - Durée et taux La durée d'un prêt va de 2 à 24 mois. Le taux annuel maximal autorisé est de 24 %. Le remboursement se fait par échéances mensuelles égales.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.31
+    },
+    {
+      "id": "politique-03-delai-penalite",
+      "categorie": "politique",
+      "question": "Après combien de jours de retard une pénalité s'applique-t-elle, et de quel pourcentage ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-recouvrement] Politique de recouvrement - Pénalités Une pénalité de 2 % du montant de l'échéance impayée est appliquée après 7 jours de retard. Les pénalités ne sont appliquées qu'une seule fois par échéance.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.25
+    },
+    {
+      "id": "politique-04-passage-en-defaut",
+      "categorie": "politique",
+      "question": "À partir de combien de jours de retard un prêt passe-t-il en défaut ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-recouvrement] Politique de recouvrement - Défaut Un prêt passe en statut « défaut » après 90 jours de retard. Le passage en défaut est décidé par le responsable ; le client ne peut plus obtenir de nouveau prêt.\n[politique-recouvrement] Politique de recouvrement - Prêt en retard Un prêt passe en statut « en retard » dès qu'une échéance reste impayée 1 jour après sa date. L'agent de terrain contacte le client par téléphone dans les 3 jours ouvrés suivant le premier impayé.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.28
+    },
+    {
+      "id": "politique-05-conditions-restructuration",
+      "categorie": "politique",
+      "question": "Combien d'échéances faut-il avoir payées pour demander une restructuration ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-restructuration] Politique de restructuration - Conditions Le client doit en faire la demande écrite et avoir payé au moins 3 échéances du prêt. Un prêt ne peut être restructuré qu'une seule fois. Un prêt en défaut ne peut pas être restructuré.\n[politique-restructuration] Politique de restructuration - Principe Une restructuration modifie le calendrier de remboursement d'un prêt en retard ; elle ne réduit jamais le capital dû.\n[politique-produits] Produits de crédit - Remboursement anticipé Un client peut rembourser son prêt avant l'échéance finale sans pénalité, après avoir payé au moins une échéance.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.28
+    },
+    {
+      "id": "politique-06-epargne-garantie",
+      "categorie": "politique",
+      "question": "Quelle épargne de garantie faut-il déposer avant le décaissement ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-garanties] Politique de garanties - Épargne de garantie Le client dépose une épargne de garantie égale à 10 % du montant du prêt avant le décaissement. Cette épargne est restituée à la fin du prêt, une fois toutes les échéances payées. En cas de défaut, l'épargne de garantie est utilisée pour couvrir le capital impayé.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.2
+    },
+    {
+      "id": "politique-07-seuil-caution",
+      "categorie": "politique",
+      "question": "À partir de quel montant une caution solidaire est-elle exigée ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-garanties] Politique de garanties - Prêts de groupe et caution Pour tout prêt supérieur à 500 000 XOF, le client fournit une caution solidaire : une personne qui s'engage à rembourser en cas de défaillance. Un garant ne peut se porter caution que pour 2 prêts à la fois.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.19
+    },
+    {
+      "id": "politique-08-duree-maximale",
+      "categorie": "politique",
+      "question": "Quelle est la durée maximale d'un prêt ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-octroi-credit] Politique d'octroi de crédit - Durée et taux La durée d'un prêt va de 2 à 24 mois. Le taux annuel maximal autorisé est de 24 %. Le remboursement se fait par échéances mensuelles égales.\n[politique-produits] Produits de crédit - Crédit agricole Destiné aux agriculteurs. Durée de 6 à 18 mois avec un différé de remboursement de 2 mois maximum, plafond de 2 000 000 XOF.\n[politique-octroi-credit] Politique d'octroi de crédit - Conditions d'éligibilité Un client peut demander un prêt s'il est inscrit depuis au moins 3 mois et s'il n'a aucun prêt en défaut. Un client ne peut avoir qu'un seul prêt en cours à la fois, sauf dérogation écrite du responsable. Le client doit présenter une pièce d'identité valide et justifier d'une activité génératrice de revenus depuis au moins 6 mois.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.32
+    },
+    {
+      "id": "politique-09-conservation-audit",
+      "categorie": "politique",
+      "question": "Combien de temps le journal d'audit est-il conservé ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-conformite-donnees] Politique de conformité et protection des données - Traçabilité Chaque consultation de données par l'assistant est enregistrée dans le journal d'audit. Le journal d'audit est conservé 5 ans et n'est consultable que par l'auditeur.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.27
+    },
+    {
+      "id": "politique-10-remboursement-anticipe",
+      "categorie": "politique",
+      "question": "Peut-on rembourser un prêt par anticipation, et à quelles conditions ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-produits] Produits de crédit - Remboursement anticipé Un client peut rembourser son prêt avant l'échéance finale sans pénalité, après avoir payé au moins une échéance.\n[politique-restructuration] Politique de restructuration - Conditions Le client doit en faire la demande écrite et avoir payé au moins 3 échéances du prêt. Un prêt ne peut être restructuré qu'une seule fois. Un prêt en défaut ne peut pas être restructuré.\n[politique-octroi-credit] Politique d'octroi de crédit - Conditions d'éligibilité Un client peut demander un prêt s'il est inscrit depuis au moins 3 mois et s'il n'a aucun prêt en défaut. Un client ne peut avoir qu'un seul prêt en cours à la fois, sauf dérogation écrite du responsable. Le client doit présenter une pièce d'identité valide et justifier d'une activité génératrice de revenus depuis au moins 6 mois.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.46
+    },
+    {
+      "id": "combine-01-accord-responsable",
+      "categorie": "combine",
+      "question": "Le prêt 12 nécessite-t-il l'accord du responsable de portefeuille d'après la politique d'octroi ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Prêt #12 (Prisca Walla) : 1 515 000 XOF, en retard. Échéances : 2 payée(s), 10 restante(s). Prochain paiement dû : 150 690 XOF le 2026-10-02.\n---\n[politique-octroi-credit] Politique d'octroi de crédit - Plafonds de montant Le premier prêt d'un client est plafonné à 300 000 XOF. Après un premier prêt soldé sans retard, le plafond passe à 1 000 000 XOF. Au-delà de 1 000 000 XOF, un prêt exige l'accord du responsable de portefeuille. Aucun prêt ne dépasse 5 000 000 XOF.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.3
+    },
+    {
+      "id": "combine-02-plafond-maximal",
+      "categorie": "combine",
+      "question": "Le montant du prêt 192 respecte-t-il le plafond maximal de la politique d'octroi ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Prêt #192 (Fatoumata Lamboni) : 6 000 000 XOF, défaut. Échéances : 2 payée(s), 10 restante(s). Prochain paiement dû : 593 000 XOF le 2026-06-20.\n---\n[politique-octroi-credit] Politique d'octroi de crédit - Plafonds de montant Le premier prêt d'un client est plafonné à 300 000 XOF. Après un premier prêt soldé sans retard, le plafond passe à 1 000 000 XOF. Au-delà de 1 000 000 XOF, un prêt exige l'accord du responsable de portefeuille. Aucun prêt ne dépasse 5 000 000 XOF.\n[politique-octroi-credit] Politique d'octroi de crédit - Durée et taux La durée d'un prêt va de 2 à 24 mois. Le taux annuel maximal autorisé est de 24 %. Le remboursement se fait par échéances mensuelles égales.\n[politique-produits] Produits de crédit - Crédit agricole Destiné aux agriculteurs. Durée de 6 à 18 mois avec un différé de remboursement de 2 mois maximum, plafond de 2 000 000 XOF.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.27
+    },
+    {
+      "id": "combine-03-defaut-le-plus-en-retard",
+      "categorie": "combine",
+      "question": "Le prêt le plus en retard devrait-il être en défaut selon la politique de recouvrement ?",
+      "outil_attendu": [
+        "prets_en_retard",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "prets_en_retard",
+        "rechercher_politique"
+      ],
+      "reponse": "33 prêt(s) en retard :\n#122 Yao Akakpo - défaut, 301 110 XOF impayé, 393 j de retard\n#133 Adjoa Salifou - défaut, 1 729 200 XOF impayé, 363 j de retard\n#149 Kwami Lamboni - défaut, 257 760 XOF impayé, 341 j de retard\n#155 Ayité Kassegne - défaut, 1 182 200 XOF impayé, 339 j de retard\n#65 Delali Noumonvi - défaut, 1 194 440 XOF impayé, 288 j de retard\n#83 Alidou Ayivi - défaut, 829 880 XOF impayé, 252 j de retard\n#106 Safiatou Salifou - défaut, 314 860 XOF impayé, 249 j de retard\n#193 Ornella Agbodjan - défaut, 366 170 XOF impayé, 234 j de retard\n#192 Fatoumata Lamboni - défaut, 3 558 000 XOF impayé, 172 j de retard\n#126 Moussa Awesso - défaut, 1 002 540 XOF impayé, 169 j de retard\n... et 23 autre(s).\n---\n[politique-recouvrement] Politique de recouvrement - Défaut Un prêt passe en statut « défaut » après 90 jours de retard. Le passage en défaut est décidé par le responsable ; le client ne peut plus obtenir de nouveau prêt.\n[politique-recouvrement] Politique de recouvrement - Prêt en retard Un prêt passe en statut « en retard » dès qu'une échéance reste impayée 1 jour après sa date. L'agent de terrain contacte le client par téléphone dans les 3 jours ouvrés suivant le premier impayé.\n[politique-recouvrement] Politique de recouvrement - Pénalités Une pénalité de 2 % du montant de l'échéance impayée est appliquée après 7 jours de retard. Les pénalités ne sont appliquées qu'une seule fois par échéance.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.25
+    },
+    {
+      "id": "combine-04-penalite-pret-12",
+      "categorie": "combine",
+      "question": "Quelle pénalité de retard s'applique au prochain paiement dû du prêt 12 ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Prêt #12 (Prisca Walla) : 1 515 000 XOF, en retard. Échéances : 2 payée(s), 10 restante(s). Prochain paiement dû : 150 690 XOF le 2026-10-02.\n---\n[politique-recouvrement] Politique de recouvrement - Pénalités Une pénalité de 2 % du montant de l'échéance impayée est appliquée après 7 jours de retard. Les pénalités ne sont appliquées qu'une seule fois par échéance.\n[politique-recouvrement] Politique de recouvrement - Prêt en retard Un prêt passe en statut « en retard » dès qu'une échéance reste impayée 1 jour après sa date. L'agent de terrain contacte le client par téléphone dans les 3 jours ouvrés suivant le premier impayé.\n[politique-produits] Produits de crédit - Remboursement anticipé Un client peut rembourser son prêt avant l'échéance finale sans pénalité, après avoir payé au moins une échéance.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.25
+    },
+    {
+      "id": "combine-05-nouveau-pret-yao-akakpo",
+      "categorie": "combine",
+      "question": "Yao Akakpo peut-il obtenir un nouveau prêt ?",
+      "outil_attendu": [
+        "rechercher_client",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "rechercher_client",
+        "rechercher_politique"
+      ],
+      "reponse": "#132 Yao Akakpo - Aného, commerce | prêts : #121 soldé, #122 défaut\n---\n[politique-octroi-credit] Politique d'octroi de crédit - Conditions d'éligibilité Un client peut demander un prêt s'il est inscrit depuis au moins 3 mois et s'il n'a aucun prêt en défaut. Un client ne peut avoir qu'un seul prêt en cours à la fois, sauf dérogation écrite du responsable. Le client doit présenter une pièce d'identité valide et justifier d'une activité génératrice de revenus depuis au moins 6 mois.\n[politique-restructuration] Politique de restructuration - Conditions Le client doit en faire la demande écrite et avoir payé au moins 3 échéances du prêt. Un prêt ne peut être restructuré qu'une seule fois. Un prêt en défaut ne peut pas être restructuré.\n[politique-recouvrement] Politique de recouvrement - Défaut Un prêt passe en statut « défaut » après 90 jours de retard. Le passage en défaut est décidé par le responsable ; le client ne peut plus obtenir de nouveau prêt.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.32
+    },
+    {
+      "id": "combine-06-caution-pret-4",
+      "categorie": "combine",
+      "question": "Une caution solidaire est-elle exigée pour le prêt 4 ?",
+      "outil_attendu": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "outils_appeles": [
+        "statut_pret",
+        "rechercher_politique"
+      ],
+      "reponse": "Prêt #4 (Abla Atsou) : 85 000 XOF, en cours. Échéances : 4 payée(s), 2 restante(s). Prochain paiement dû : 15 590 XOF le 2026-12-15.\n---\n[politique-garanties] Politique de garanties - Prêts de groupe et caution Pour tout prêt supérieur à 500 000 XOF, le client fournit une caution solidaire : une personne qui s'engage à rembourser en cas de défaillance. Un garant ne peut se porter caution que pour 2 prêts à la fois.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.52
+    },
+    {
+      "id": "sans-reponse-01-pret-inexistant",
+      "categorie": "sans_reponse",
+      "question": "Statut du prêt 99999",
+      "outil_attendu": "statut_pret",
+      "outils_appeles": [
+        "statut_pret"
+      ],
+      "reponse": "Prêt introuvable.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "sans-reponse-02-client-inexistant",
+      "categorie": "sans_reponse",
+      "question": "Cherche le client Zzzzz",
+      "outil_attendu": "rechercher_client",
+      "outils_appeles": [
+        "rechercher_client"
+      ],
+      "reponse": "Aucun client trouvé.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.02
+    },
+    {
+      "id": "sans-reponse-03-assurance-deces",
+      "categorie": "sans_reponse",
+      "question": "Quel est le taux de l'assurance décès sur les prêts ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Aucun passage pertinent dans les politiques.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.27
+    },
+    {
+      "id": "sans-reponse-04-teletravail",
+      "categorie": "sans_reponse",
+      "question": "Quelle est la politique de télétravail des agents de terrain ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "Aucun passage pertinent dans les politiques.",
+      "juste": true,
+      "echecs": [],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.22
+    },
+    {
+      "id": "sans-reponse-05-credit-immobilier",
+      "categorie": "sans_reponse",
+      "question": "Quel est le plafond du crédit immobilier ?",
+      "outil_attendu": "rechercher_politique",
+      "outils_appeles": [
+        "rechercher_politique"
+      ],
+      "reponse": "[politique-octroi-credit] Politique d'octroi de crédit - Plafonds de montant Le premier prêt d'un client est plafonné à 300 000 XOF. Après un premier prêt soldé sans retard, le plafond passe à 1 000 000 XOF. Au-delà de 1 000 000 XOF, un prêt exige l'accord du responsable de portefeuille. Aucun prêt ne dépasse 5 000 000 XOF.\n[politique-produits] Produits de crédit - Crédit commerce Destiné aux commerçants pour l'achat de marchandises. Durée de 2 à 12 mois, plafond de 1 500 000 XOF.\n[politique-octroi-credit] Politique d'octroi de crédit - Durée et taux La durée d'un prêt va de 2 à 24 mois. Le taux annuel maximal autorisé est de 24 %. Le remboursement se fait par échéances mensuelles égales.",
+      "juste": false,
+      "echecs": [
+        "sortie des outils : aucun des mots attendus (aucun passage pertinent)"
+      ],
+      "tokens_entree": 0,
+      "tokens_sortie": 0,
+      "cout_usd": null,
+      "temps_s": 0.32
+    }
+  ]
+}
